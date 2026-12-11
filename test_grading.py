@@ -4,8 +4,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from report import grade, legacy, validate_discovery_semantics
+from report import REPORT_FIELDS, build, candidate_sort_key, grade, is_priority_candidate, legacy, validate_discovery_semantics
 import batch_visualize_coverage as coverage_batch
+import visualize_composition as composition_figs
 
 
 class GradingTests(unittest.TestCase):
@@ -271,6 +272,107 @@ class ZeroDepthCoverageTests(unittest.TestCase):
    self.assertEqual(status,{'zero_contig':'ok_zero_depth','explicit_rows_contig':'ok_zero_depth','missing_contig':'skipped_no_depth'})
    html=(tmp/'coverage_plots'/'zero_contig.coverage_summary.html').read_text(encoding='utf-8')
    self.assertIn('zero depth',html)
+
+
+class ReportSchemaAndTaxonomyTests(unittest.TestCase):
+ def test_vmr_resolves_family_genus_and_taxon_tokens(self):
+  key_cvb=legacy.normalize_name('Chrysanthemum virus B')
+  key_gen=legacy.normalize_name('Deltapartitivirus')
+  key_fam=legacy.normalize_name('Mimiviridae')
+  maps=(
+   {}, {key_cvb:{'ssRNA(+)'}}, {key_gen:{'dsRNA'}}, {},
+   {}, {key_cvb:{'plants'}}, {}, {},
+   {}, {key_cvb:{'Betaflexiviridae'}}, {key_gen:{'Partitiviridae'}}, {},
+   {}, {key_cvb:{'Carlavirus'}}, {key_gen:{'Deltapartitivirus'}}, {},
+   {key_fam:{'Mimiviridae'}},
+  )
+  rows=[
+   {'best_nt_hit':'NC_009087.2 | Chrysanthemum virus B, complete genome','best_protein_hit':'','putative_virus':'Chrysanthemum virus B'},
+   {'best_nt_hit':'','best_protein_hit':'tr|X|Y | RdRp OS=Cinnamomum chago deltapartitivirus 1','putative_virus':'Cinnamomum chago deltapartitivirus 1'},
+   {'best_nt_hit':'','best_protein_hit':'tr|Z|W | Protein OS=Mimiviridae sp. ChoanoV1','putative_virus':'Mimiviridae sp. ChoanoV1'},
+  ]
+  with mock.patch.object(legacy,'load_vmr_genome_maps',return_value=maps):
+   legacy.annotate_with_vmr(rows,'unused.xlsx')
+  self.assertEqual((rows[0]['virus_family'],rows[0]['virus_genus']),('Betaflexiviridae','Carlavirus'))
+  self.assertEqual((rows[1]['virus_family'],rows[1]['virus_genus'],rows[1]['genome_composition']),('Partitiviridae','Deltapartitivirus','dsRNA'))
+  self.assertEqual((rows[2]['virus_family'],rows[2]['virus_genus']),('Mimiviridae',''))
+
+ def test_report_build_outputs_slim_sorted_schema_and_priority_table(self):
+  import json
+  with tempfile.TemporaryDirectory() as tmp:
+   tmp=Path(tmp);src=tmp/'disc';out=tmp/'rep';src.mkdir()
+   (src/'manifest.json').write_text(json.dumps({'status':'completed','hmm_policy':'curated_core_v1','competition_method':'regional_v1','evidence_policy_version':'1.0.0'}),encoding='utf-8')
+   nt_rows=[
+    ['q_a','NC_009087.2','5000','8855','96.42','2000','40','40','40','10','0','1','2000','1','2000','0.0','3000'],
+   ]
+   aa_rows=[
+    ['q_d','P_CELL','9000','500','40.0','150','5','0','0','1','450','1','150','1e-20','120'],
+    ['q_a','P_CVB','5000','2000','91.5','800','48','0','0','1','2400','1','800','0.0','1500'],
+    ['q_nov','P_NOV','3000','1000','45.25','400','40','0','0','1','1200','1','400','1e-50','450'],
+   ]
+   (src/'blastn.tsv').write_text('\n'.join('\t'.join(r) for r in nt_rows)+'\n',encoding='utf-8')
+   (src/'blastx.tsv').write_text('\n'.join('\t'.join(r) for r in aa_rows)+'\n',encoding='utf-8')
+   def wt(path,fields,rows):
+    with Path(path).open('w',encoding='utf-8',newline='') as h:
+     w=csv.DictWriter(h,fieldnames=fields,delimiter='\t');w.writeheader();w.writerows(rows)
+   wt(src/'domain_evidence.tsv',['query_id','orf_id','model','accession','i_evalue','hmm_coverage','aa_start','aa_end'],[
+    {'query_id':'q_nov','orf_id':'orf1','model':'RdRP_1','accession':'PF00680.25','i_evalue':'1.5e-60','hmm_coverage':'0.85','aa_start':'10','aa_end':'300'},
+   ])
+   wt(src/'competitive_annotated.tsv',['query_id','subject_id','bitscore','evalue','qstart','qend','classification','annotation','taxid','lineage','scientific_name','mapping_status','taxonomy_source'],[
+    {'query_id':'q_d','subject_id':'C1','bitscore':'500','evalue':'1e-50','qstart':'1','qend':'450','classification':'cellular','annotation':'','taxid':'1','lineage':'Eukaryota','scientific_name':'Plant','mapping_status':'matched','taxonomy_source':'t'},
+    {'query_id':'q_a','subject_id':'V1','bitscore':'1500','evalue':'0','qstart':'1','qend':'2400','classification':'viral','annotation':'','taxid':'2','lineage':'Viruses','scientific_name':'CVB','mapping_status':'matched','taxonomy_source':'t'},
+    {'query_id':'q_nov','subject_id':'V2','bitscore':'450','evalue':'1e-50','qstart':'1','qend':'1200','classification':'viral','annotation':'','taxid':'2','lineage':'Viruses','scientific_name':'Novel','mapping_status':'matched','taxonomy_source':'t'},
+   ])
+   fc_fields=['query_id','length','retained','evidence','competitive_best_class','mapping_status','host_status','interpretation']
+   fc_rows=[
+    {'query_id':'q_d','length':'9000','retained':'1','evidence':'protein','competitive_best_class':'cellular','mapping_status':'completed','host_status':'undetermined','interpretation':'candidate_requires_validation'},
+    {'query_id':'q_nov','length':'3000','retained':'1','evidence':'RdRP_domain;protein','competitive_best_class':'viral','mapping_status':'completed','host_status':'undetermined','interpretation':'candidate_requires_validation'},
+    {'query_id':'q_a','length':'5000','retained':'1','evidence':'nt;protein','competitive_best_class':'viral','mapping_status':'completed','host_status':'undetermined','interpretation':'candidate_requires_validation'},
+   ]
+   wt(src/'final_candidates.tsv',fc_fields,fc_rows)
+   wt(src/'all_contigs_audit.tsv',fc_fields,fc_rows)
+   wt(src/'coverage_mapq20.tsv',['query_id','length','mean_depth','breadth_1x','breadth_5x'],[
+    {'query_id':'q_d','length':'9000','mean_depth':'50.12345','breadth_1x':'0.99','breadth_5x':'0.95'},
+    {'query_id':'q_nov','length':'3000','mean_depth':'120.5','breadth_1x':'1.0','breadth_5x':'0.985'},
+    {'query_id':'q_a','length':'5000','mean_depth':'800.0','breadth_1x':'1.0','breadth_5x':'0.999'},
+   ])
+   ntf=tmp/'nt.fa';ntf.write_text('>NC_009087.2 Chrysanthemum virus B, complete genome\nATGC\n',encoding='utf-8')
+   aaf=tmp/'aa.fa';aaf.write_text('>P_CELL Kinase OS=Host virus\nM\n>P_CVB Replicase OS=Chrysanthemum virus B OX=1\nM\n>P_NOV RdRp OS=Unknown plant virus OX=2\nM\n',encoding='utf-8')
+   vmr=tmp/'vmr.xlsx';vmr.write_bytes(b'dummy')
+   key_cvb=legacy.normalize_name('Chrysanthemum virus B')
+   maps=(
+    {}, {key_cvb:{'ssRNA(+)'}}, {}, {},
+    {}, {key_cvb:{'plants'}}, {}, {},
+    {}, {key_cvb:{'Betaflexiviridae'}}, {}, {},
+    {}, {key_cvb:{'Carlavirus'}}, {}, {},
+    {},
+   )
+   with mock.patch.object(legacy,'load_vmr_genome_maps',return_value=maps):
+    val=build(src,out,vmr,ntf,aaf,'none',False,0.8,5.0)
+   self.assertEqual(val['priority_candidates'],2)
+   with (out/'annotated_candidates.tsv').open(encoding='utf-8') as h:
+    r=csv.DictReader(h,delimiter='\t')
+    cols=r.fieldnames
+    ann=list(r)
+   self.assertEqual(cols,REPORT_FIELDS)
+   for removed in ('query_id','representative_query_id','mapping_status','blastx_anno','blastn_anno','candidate_name','group_id','baltimore_group','plant_virus_status','priority','grade_reason','virus_genome_type_cn'):
+    self.assertNotIn(removed,cols)
+   # Sorted: A (q_a) -> B/novelty (q_nov) -> D (q_d)
+   self.assertEqual([x['contig_id'] for x in ann],['q_a','q_nov','q_d'])
+   self.assertEqual(ann[0]['virus_family'],'Betaflexiviridae')
+   self.assertEqual(ann[0]['virus_genus'],'Carlavirus')
+   self.assertEqual(ann[0]['nt_pident'],'96.42')
+   self.assertEqual(ann[0]['nt_align_len'],'2000')
+   self.assertEqual(ann[0]['mapq20_breadth_5x'],'0.9990')
+   self.assertEqual(ann[1]['protein_pident'],'45.25')
+   self.assertEqual(ann[1]['protein_align_len'],'400')
+   self.assertIn('RdRP_1 (cov=0.85',ann[1]['rdrp_hmm'])
+   with (out/'priority_candidates.tsv').open(encoding='utf-8') as h:
+    prio=list(csv.DictReader(h,delimiter='\t'))
+   self.assertEqual([x['contig_id'] for x in prio],['q_a','q_nov'])
+   # Composition chart works cleanly on the slimmed rows without baltimore_group/plant_virus_status
+   fig,meta=composition_figs.build_figure(ann)
+   self.assertIn('A/B/C candidates: 2',meta)
 
 
 if __name__=='__main__':unittest.main()

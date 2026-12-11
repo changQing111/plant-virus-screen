@@ -132,7 +132,9 @@ def load_allowed_contigs(final_tsv, reference):
         for row in reader:
             best_nt_hit = (row.get("best_nt_hit") or "").strip()
             if best_nt_hit.startswith(reference):
-                allowed.add((row.get("representative_query_id") or "").strip())
+                cid = (row.get("contig_id") or row.get("query_id") or row.get("representative_query_id") or "").strip()
+                if cid:
+                    allowed.add(cid)
     return allowed
 
 

@@ -201,11 +201,11 @@ HMMER 序列和结构域报告阈值为 `1e-3`；最终结构域要求独立 E-v
 
 后处理选择通过阈值且 bit score 最高的核酸/蛋白命中，从参考 FASTA 提取描述，沿用传统规则推断参考相关名称及片段/蛋白描述。无法命名的候选附带各自 contig ID，避免被误合并为同一种病毒。`putative_segment_or_protein` 现在按实际存在的证据标注：仅核酸命中与仅 RdRp 结构域命中不再被写成蛋白支持候选。新增 `nt_reference_name`、`protein_reference_name`、`reference_name_concordance` 和 `putative_virus_scope` 字段记录核酸与蛋白参考名称是否一致；不一致只是复核提示，不是分类结论，也不会剔除候选。
 
-VMR 注释按 accession、标准化名称及属/物种相关回退映射补充基因组组成、Baltimore 分组和参考宿主信息。accession 映射仅从最佳核酸命中中提取完整的 INSDC/RefSeq 核酸 accession，并保留稳定顺序；不会从 UniProt ID、蛋白描述或推断名称中截取数字片段。命中描述还会保守地去除 `, complete genome`、`, complete cds`、`isolate X`、`strain X`、`segment N`、`(strain X)` 等修饰语还原为裸病毒名称；原始描述优先，清洗后的名称只有在 VMR 中解析出唯一值时才采用。双义 `ssDNA(+/-)` 现在映射为 Baltimore II 组。映射可能缺失或歧义，不能直接当作确定的 ICTV 物种归属。`host_status` 保持 `undetermined`；`host_source` 描述参考病毒，不证明当前植物感染。没有映射到植物宿主会标记 `plant_host_not_documented_by_this_mapping`，不代表排除植物感染。部分传统字段标签和自动 `REPORT.md` 仍为中文。
+VMR 注释按 accession、标准化名称及属/物种/分类词回退映射补充参考病毒科（`virus_family`）、属（`virus_genus`）、基因组组成（`genome_composition`）和参考宿主来源（`host_source`）。accession 映射仅从最佳核酸命中中提取完整的 INSDC/RefSeq 核酸 accession，并保留稳定顺序；不会从 UniProt ID、蛋白描述或推断名称中截取数字片段。命中描述还会保守地去除 `, complete genome`、`, complete cds`、`isolate X`、`strain X`、`segment N`、`(strain X)` 等修饰语还原为裸病毒名称；原始描述优先，清洗后的名称只有在 VMR 中解析出唯一值时才采用。映射可能缺失或歧义，不能直接当作确定的 ICTV 物种归属；`host_source` 仅描述参考病毒，不证明当前植物感染。表级与流程级免责声明统一记录在 `validation.json` 与 `REPORT.md`，不再作为恒定列重复出现在每行候选中。
 
 ### 步骤 9：统一分级与病毒相关汇总
 
-按下表分级并记录原因，同时记录独立的 `discovery_priority`。旧字段 `priority=primary/secondary` 仍仅由 A/B 分级决定，新病毒复核应使用 `discovery_priority`。全部候选保存在 `annotated_candidates.tsv`。按推断参考相关名称汇总，保留 contig ID 和等级计数。一个病毒或片段可以有多个 contig，因此**分组数不是已确认的病毒物种数**。当前不自动合并组装、重建完整基因组或执行正式物种划分。
+按下表评定 `evidence_grade` 并记录独立的 `discovery_priority`。全部保留候选（含冲突）保存在 `annotated_candidates.tsv` 中，采用精简的 23 列结构（含 `nt_pident`、`nt_align_len`、`protein_pident`、`protein_align_len`、`rdrp_hmm`、`mapq20_breadth_5x`、`virus_family`、`virus_genus`），并按 `A_supported` → `B_supported`/新病毒复核 → `C_provisional` → `D_conflicting` 及长度/平均深度降序排列；同时单独输出仅含 A/B 级及新病毒复核候选的 `priority_candidates.tsv` 供专家快速查阅。汇总按推断参考相关名称分组，保留 contig ID 和等级计数。一个病毒或片段可以有多个 contig，因此**分组数不是已确认的病毒物种数**。当前不自动合并组装、重建完整基因组或执行正式物种划分。
 
 ### 步骤 10：绘图与一致性验证
 
@@ -317,6 +317,7 @@ sample_virus_res/
 │   ├── mapping.flagstat.txt / candidates.bed
 │   └── depth_{all,mapq20}.tsv / coverage_{all,mapq20}.tsv
 └── report/
+    ├── priority_candidates.tsv
     ├── annotated_candidates.tsv
     ├── virus_evidence_summary.tsv
     ├── virus_summary_legacy.tsv
@@ -334,7 +335,7 @@ sample_virus_res/
 
 已有结果模式要求来源目录包含 `final_candidates.tsv`、`all_contigs_audit.tsv`、`blastn.tsv`、`blastx.tsv`、`competitive_annotated.tsv`、`domain_evidence.tsv`、`manifest.json`。`coverage_mapq20.tsv` 可缺省，但 A 级需要合格回贴数据。不得混用不同组装或运行的文件。
 
-建议先读 `annotated_candidates.tsv` 的证据、等级、原因、覆盖及注释，再读 `virus_evidence_summary.tsv`。确认入口 manifest 为 `completed` 且 `report/validation.json` 为 `passed`。内部一致性通过不代表生物学结论已验证。
+建议先读 `priority_candidates.tsv`（A/B 级与新病毒复核重点候选），再查看按优先级排好序的全量 `annotated_candidates.tsv` 及 `virus_evidence_summary.tsv`。确认入口 manifest 为 `completed` 且 `report/validation.json` 为 `passed`。内部一致性通过不代表生物学结论已验证。
 
 ## 7. 验证范围、复现与常见问题
 
@@ -345,7 +346,7 @@ bash -n screen_virus_res.sh
 "${PYTHON_BIN:-python3}" -m unittest discover -v
 ```
 
-截至 2026-11-16：57 项单元测试全部通过（含 `test_grading.py`、`test_evidence_policy.py`、`test_summary_layout.py`、`test_alignment_plots_layout.py`），重绘的 `nt_plots/` 与 `protein_plots/` 原生矢量 PDF 及 `docs/workflow_figure.svg`/`.pdf` 均通过 `nature-figure` 字号（>=5 pt）与零碰撞检测。候选基因树需针对具体标记人工整理同源序列集合后构建。
+截至 2026-12-02：59 项单元测试全部通过（含 `test_grading.py`、`test_evidence_policy.py`、`test_summary_layout.py`、`test_alignment_plots_layout.py`），重绘的 `nt_plots/` 与 `protein_plots/` 原生矢量 PDF 及 `docs/workflow_figure.svg`/`.pdf` 均通过 `nature-figure` 字号（>=5 pt）与零碰撞检测。候选基因树需针对具体标记人工整理同源序列集合后构建。
 
 研究中应额外保存组装/reads 来源、建库方式、软件版本和数据库版本。manifest 已记录命令参数及部分哈希，但尚未完整记录所有工具版本和全部发现数据库哈希；已有结果模式也不全面核验各参考资源的科学等价性。
 

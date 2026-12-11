@@ -30,6 +30,7 @@ if _LEGACY_DIR not in sys.path:
     sys.path.insert(0, _LEGACY_DIR)
 
 import render_common as rc
+import select_final_candidates as sfc
 
 REVIEW_GRADES = ["A_supported", "B_supported", "C_provisional"]
 GRADE_SHORT = {"A_supported": "A", "B_supported": "B", "C_provisional": "C"}
@@ -107,12 +108,12 @@ def _genome_label(row):
     composition = (row.get("genome_composition") or "").strip()
     if not composition:
         return UNANNOTATED
-    chinese = (row.get("virus_genome_type_cn") or "").strip() or GENOME_ZH.get(composition, "")
-    baltimore = (row.get("baltimore_group") or "").strip()
+    chinese = (row.get("virus_genome_type_cn") or "").strip() or GENOME_ZH.get(composition, "") or sfc.genome_type_cn(composition)
+    baltimore = (row.get("baltimore_group") or "").strip() or sfc.baltimore_group(composition)
     bits = [composition, chinese]
     if baltimore:
         bits.append("Baltimore " + baltimore)
-    return " · ".join(bits)
+    return " · ".join(bit for bit in bits if bit)
 
 
 def _host_label(raw):
@@ -126,6 +127,16 @@ def _status_label(raw):
     if not raw:
         return UNANNOTATED
     return STATUS_ZH.get(raw, raw)
+
+
+def _derive_plant_status(row):
+    explicit = (row.get("plant_virus_status") or "").strip()
+    if explicit:
+        return explicit
+    status = sfc.classify_plant_virus(row.get("host_source") or "")
+    if status == "non-plant virus":
+        return "plant_host_not_documented_by_this_mapping"
+    return status
 
 
 def _stacked_panel(fig, top_y, title, counts, x_left, x_right):
@@ -180,7 +191,10 @@ def build_figure(rows):
     for row in review:
         label = _genome_label(row)
         genome_counts[label][(row.get("evidence_grade") or "").strip()] += 1
-    status_counts = _grade_counts_per_value(review, "plant_virus_status", _status_label)
+    status_counts = defaultdict(Counter)
+    for row in review:
+        label = _status_label(_derive_plant_status(row))
+        status_counts[label][(row.get("evidence_grade") or "").strip()] += 1
 
     row_counts = (
         max(4, len(host_counts)) + max(4, len(genome_counts)) + max(3, len(status_counts)) + 3

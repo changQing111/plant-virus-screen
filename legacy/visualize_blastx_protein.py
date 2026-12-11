@@ -146,7 +146,7 @@ def load_allowed_contigs(final_tsv, protein):
         for row in reader:
             best_protein_hit = (row.get("best_protein_hit") or "").strip()
             if best_protein_hit.startswith(protein):
-                rep = (row.get("representative_query_id") or "").strip()
+                rep = (row.get("contig_id") or row.get("query_id") or row.get("representative_query_id") or "").strip()
                 if rep:
                     allowed.add(rep)
     return allowed

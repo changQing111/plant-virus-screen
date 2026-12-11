@@ -122,6 +122,13 @@ def compute_stats(values):
     }
 
 
+def _hit_desc(value):
+    text = (value or "").strip()
+    if " | " in text:
+        return text.split(" | ", 1)[1].strip()
+    return text
+
+
 def load_annotation(final_tsv, contig):
     """Optional annotation row (grade, best hits) from the candidates TSV."""
     annotation = {
@@ -141,8 +148,8 @@ def load_annotation(final_tsv, contig):
                 annotation["putative_virus"] = (
                     row.get("putative_virus") or row.get("candidate_name") or ""
                 ).strip()
-                annotation["blastn_anno"] = (row.get("blastn_anno") or "").strip()
-                annotation["blastx_anno"] = (row.get("blastx_anno") or "").strip()
+                annotation["blastn_anno"] = (row.get("blastn_anno") or "").strip() or _hit_desc(row.get("best_nt_hit"))
+                annotation["blastx_anno"] = (row.get("blastx_anno") or "").strip() or _hit_desc(row.get("best_protein_hit"))
                 annotation["mean_depth_tsv"] = (row.get("mapq20_mean_depth") or "").strip()
                 annotation["breadth_1x_tsv"] = (row.get("mapq20_breadth_1x") or "").strip()
                 break

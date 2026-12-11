@@ -11,6 +11,74 @@ import plot_index
 import visualize_summary as summary_figs
 import visualize_composition as composition_figs
 
+REPORT_FIELDS=[
+ 'contig_id',
+ 'length',
+ 'evidence_grade',
+ 'discovery_priority',
+ 'evidence',
+ 'competitive_best_class',
+ 'mapq20_breadth_1x',
+ 'mapq20_breadth_5x',
+ 'mapq20_mean_depth',
+ 'putative_virus',
+ 'virus_family',
+ 'virus_genus',
+ 'putative_segment_or_protein',
+ 'reference_name_concordance',
+ 'genome_composition',
+ 'host_source',
+ 'best_nt_hit',
+ 'nt_pident',
+ 'nt_align_len',
+ 'best_protein_hit',
+ 'protein_pident',
+ 'protein_align_len',
+ 'rdrp_hmm',
+]
+
+GRADE_RANK={'A_supported':0,'B_supported':1,'C_provisional':2,'D_conflicting':3}
+DISCOVERY_PRIORITY_RANK={'novelty_review_high':0,'novelty_review_pending_mapping':1,'homology_review':2,'review_conflict':3}
+
+def is_priority_candidate(row):
+ return (row.get('evidence_grade') or '').startswith(('A_','B_')) or (row.get('discovery_priority') or '').startswith('novelty_review')
+
+def candidate_sort_key(row):
+ grade_name=row.get('evidence_grade') or ''
+ disc_prio=row.get('discovery_priority') or ''
+ if grade_name=='A_supported':bucket=0
+ elif grade_name=='B_supported' or disc_prio.startswith('novelty_review'):bucket=1
+ else:bucket=GRADE_RANK.get(grade_name,9)
+ prio_rank=DISCOVERY_PRIORITY_RANK.get(disc_prio,9)
+ try:length=int(row.get('length') or 0)
+ except ValueError:length=0
+ try:depth=float(row.get('mapq20_mean_depth') or 0.0)
+ except ValueError:depth=0.0
+ return (bucket,prio_rank,-length,-depth,row.get('contig_id') or '')
+
+def _fmt_float(value,digits):
+ text=str(value or '').strip()
+ if not text:return ''
+ return ('{:.%df}'%digits).format(float(text))
+
+def _format_rdrp_hmm(domain_rows):
+ by_q=defaultdict(list)
+ for r in domain_rows:
+  q=(r.get('query_id') or '').strip()
+  if q:by_q[q].append(r)
+ formatted={}
+ for q,hits in by_q.items():
+  hits.sort(key=lambda r:(float(r['i_evalue']),-float(r['hmm_coverage']),r.get('model','')))
+  seen=set();parts=[]
+  for r in hits:
+   ev=float(r['i_evalue']);cov=float(r['hmm_coverage']);model=(r.get('model') or '').strip()
+   key=(model,round(cov,4),ev)
+   if key in seen:continue
+   seen.add(key)
+   parts.append('%s (cov=%.2f, E=%.2g)'%(model,cov,ev))
+  formatted[q]='; '.join(parts)
+ return formatted
+
 def read(p):
  with open(p,encoding='utf-8') as f:return list(csv.DictReader(f,delimiter='\t'))
 def write(p,rows,fields):
@@ -115,40 +183,44 @@ def build(src,out,vmr,ntf,aaf,plots,pdf,breadth,depth):
  if (src/'coverage_mapq20.tsv').exists():
   coverage={r['query_id']:r for r in read(src/'coverage_mapq20.tsv')}
   if set(coverage)!=idset:raise ValueError('Coverage/candidate mismatch')
+ rdrp_hmm_by_q=_format_rdrp_hmm(read(src/'domain_evidence.tsv'))
  annotated=[]
  for r in rows:
   q=r['query_id'];x=dict(r);x['contig_id']=q;x['representative_query_id']=q
   for kind,key in [('nt','best_nt_hit'),('protein','best_protein_hit')]:
    a=best.get((q,kind));x[key]=''
+   x[kind+'_pident']='';x[kind+'_align_len']=''
    if a:
-    label=labels.get(a[1],a[1]);x[key]=(a[1]+' | '+label[len(a[1]):].strip()) if kind=='nt' else (a[1]+' | '+label[len(a[1]):].strip())
-    x['blastn_anno' if kind=='nt' else 'blastx_anno']=label[len(a[1]):].strip()
+    label=labels.get(a[1],a[1]);desc=label[len(a[1]):].strip()
+    x[key]=(a[1]+' | '+desc) if desc else a[1]
+    x['blastn_anno' if kind=='nt' else 'blastx_anno']=desc
+    x[kind+'_pident']=_fmt_float(a[4],2)
+    x[kind+'_align_len']=str(int(a[5]))
+  x['rdrp_hmm']=rdrp_hmm_by_q.get(q,'')
   x['putative_virus']=legacy.infer_putative_virus_name(x)
   if x['putative_virus']=='Unclassified virus-like candidate':x['putative_virus']+=' ['+q+']'
   x['putative_segment_or_protein']=legacy.infer_segment_or_protein(x)
   nt_ref=legacy.clean_reference_name(x.get('blastn_anno',''))
   os_name=legacy.extract_os_name(x.get('blastx_anno',''))
   protein_ref=legacy.clean_reference_name(os_name) if os_name else ''
-  x['nt_reference_name']=nt_ref;x['protein_reference_name']=protein_ref
   x['reference_name_concordance']=legacy.reference_name_concordance(nt_ref,protein_ref)
-  x['putative_virus_scope']='protein_reference_preferred;nt_and_protein_references_disagree' if x['reference_name_concordance']=='discordant' else 'reference_similarity_only'
   x['candidate_name']=x['putative_virus'];x['group_id']=x['putative_virus']
   c=coverage.get(q,{})
   ok=bool(c) and float(c['breadth_1x'])>=breadth and float(c['mean_depth'])>=depth
   x['evidence_grade'],x['grade_reason']=grade(r['evidence'],r['competitive_best_class'],ok)
-  x['mapq20_breadth_1x']=c.get('breadth_1x','');x['mapq20_mean_depth']=c.get('mean_depth','')
+  x['mapq20_breadth_1x']=_fmt_float(c.get('breadth_1x',''),4)
+  x['mapq20_breadth_5x']=_fmt_float(c.get('breadth_5x',''),4)
+  x['mapq20_mean_depth']=_fmt_float(c.get('mean_depth',''),2)
   x['discovery_priority'],x['discovery_priority_reason']=discovery_priority(r['evidence'],r['competitive_best_class'],ok,manifest.get('hmm_policy')=='curated_core_v1')
-  x['novelty_status']='not_assessed_requires_reference_comparison_and_phylogeny'
-  x['assembly_validation_status']='not_assessed'
   x['priority']='primary' if x['evidence_grade'].startswith(('A_','B_')) else 'secondary'
-  x['host_status']='undetermined';x['classification_scope']='reference_similarity_not_species_confirmation'
   annotated.append(x)
  legacy.annotate_with_vmr(annotated,vmr)
  for x in annotated:
-  x['vmr_annotation_scope']='legacy_accession_name_or_genus_mapping;reference_host_only'
   if x.get('plant_virus_status')=='non-plant virus':x['plant_virus_status']='plant_host_not_documented_by_this_mapping'
- fields=list(dict.fromkeys(k for r in annotated for k in r)) or ['contig_id','evidence_grade']
- write(out/'annotated_candidates.tsv',annotated,fields)
+ annotated.sort(key=candidate_sort_key)
+ write(out/'annotated_candidates.tsv',annotated,REPORT_FIELDS)
+ priority_rows=[r for r in annotated if is_priority_candidate(r)]
+ write(out/'priority_candidates.tsv',priority_rows,REPORT_FIELDS)
  summary.write_summary(out/'virus_summary_legacy.tsv',summary.summarize_rows(annotated))
  grouped=defaultdict(list)
  for x in annotated:grouped[x['putative_virus']].append(x)
@@ -156,8 +228,8 @@ def build(src,out,vmr,ntf,aaf,plots,pdf,breadth,depth):
  for name,rr in sorted(grouped.items()):
   groups.append({'reference_related_group':name,'contig_count':len(rr),'grade_counts':json.dumps(dict(Counter(r['evidence_grade'] for r in rr)),sort_keys=True),'contig_ids':';'.join(r['contig_id'] for r in rr),'interpretation':'reference_related_group_not_confirmed_species'})
  write(out/'virus_evidence_summary.tsv',groups,['reference_related_group','contig_count','grade_counts','contig_ids','interpretation'])
- selected=[r for r in annotated if plots=='all' or (plots=='supported' and (r['evidence_grade'].startswith(('A_','B_')) or r.get('discovery_priority','').startswith('novelty_review')))] if plots!='none' else []
- write(out/'plot_candidates.tsv',selected,fields)
+ selected=annotated if plots=='all' else (priority_rows if plots=='supported' else [])
+ write(out/'plot_candidates.tsv',selected,REPORT_FIELDS)
  if selected:
   for kind,script,mod,table in [('nt','batch_visualize_references.py','visualize_blastn_reference.py','blastn.tsv'),('protein','batch_visualize_proteins.py','visualize_blastx_protein.py','blastx.tsv')]:
    cmd=[sys.executable,str(ROOT/'legacy'/script),'--final-tsv',str(out/'plot_candidates.tsv'),'--blastn' if kind=='nt' else '--blastx',str(src/table),'--module',str(ROOT/'legacy'/mod),'--outdir',str(out/(kind+'_plots'))]
@@ -176,9 +248,9 @@ def build(src,out,vmr,ntf,aaf,plots,pdf,breadth,depth):
  if figures:plot_index.build_index(out)
  pdfs=[p for p in out.rglob('*.pdf') if p.name not in('report_summary.pdf','composition_summary.pdf')]
  counts=dict(Counter(r['evidence_grade'] for r in annotated));check=read(out/'annotated_candidates.tsv')
- assert [r['contig_id'] for r in check]==ids
+ assert len(check)==len(ids) and {r['contig_id'] for r in check}==idset
  assert sum(g['contig_count'] for g in groups)==len(ids)
- validation={'status':'passed','input_candidates':len(ids),'output_candidates':len(check),'grade_counts':counts,'plot_candidates':len(selected),'html_figures':len(figures),'pdf_figures':len(pdfs),'input_sha256':{n:sha(src/n) for n in required},'vmr_sha256':sha(vmr),'thresholds':{'mapq20_breadth_1x':breadth,'mapq20_mean_depth':depth},'semantic_checks':semantic_checks,'grading_version':'0.3.0-separate-discovery-priority','discovery_policy':manifest.get('evidence_policy_version','legacy')}
+ validation={'status':'passed','input_candidates':len(ids),'output_candidates':len(check),'priority_candidates':len(priority_rows),'grade_counts':counts,'plot_candidates':len(selected),'html_figures':len(figures),'pdf_figures':len(pdfs),'report_fields':REPORT_FIELDS,'input_sha256':{n:sha(src/n) for n in required},'vmr_sha256':sha(vmr),'thresholds':{'mapq20_breadth_1x':breadth,'mapq20_mean_depth':depth},'semantic_checks':semantic_checks,'grading_version':'0.3.0-separate-discovery-priority','discovery_policy':manifest.get('evidence_policy_version','legacy'),'disclaimers':{'interpretation':'candidate_requires_validation','host_status':'undetermined','novelty_status':'not_assessed_requires_reference_comparison_and_phylogeny','assembly_validation_status':'not_assessed','classification_scope':'reference_similarity_not_species_confirmation','vmr_annotation_scope':'accession_name_species_or_genus_mapping;reference_taxonomy_and_host_only'}}
  (out/'validation.json').write_text(json.dumps(validation,indent=2),encoding='utf-8')
- (out/'REPORT.md').write_text('# 病毒候选证据报告\n\n候选数：'+str(len(ids))+'。全部保留，无静默剔除。\n\n分级计数：'+json.dumps(counts)+'\n\nA：多类证据且包含核酸命中、病毒竞争最佳命中、回贴达到阈值；B：多类证据但缺少核酸命中或验证不完整；C：单类或未解决证据；D：细胞来源竞争冲突。分级是启发式复核优先级，不是感染、物种或新病毒确认。\n\n报告汇总图（分级分布、分组构成、覆盖总览）见 report_summary.html；A/B/C 候选分类组成图（宿主来源、基因组组成、植物病毒状态）见 composition_summary.html。图形摘要索引见 index.html（参考比对图与候选覆盖深度图）；PDF 为矢量导出，缩放不失真。覆盖图在有回贴深度数据，或报告表明确记录零深度时生成；后者显示全零曲线并在覆盖图清单标记 ok_zero_depth。\n\nICTV 注释复用传统 accession/name/genus 映射，宿主字段仅描述参考病毒。汇总按推断参考相关名称分组，组数不是病毒物种数。新发现使用区域级竞争，旧结果保留原始判定。请结合 discovery_priority 与来源 manifest 解读；新颖性、宿主和物种仍需独立验证。\n',encoding='utf-8')
+ (out/'REPORT.md').write_text('# 病毒候选证据报告\n\n总候选数：'+str(len(ids))+'（全部保留在 `annotated_candidates.tsv`，按分级、新病毒复核优先级及长度降序排列）。重点复核候选（A/B 级及新病毒复核队列）共 '+str(len(priority_rows))+' 条，已单独汇总至 `priority_candidates.tsv` 便于快速查阅。\n\n分级计数：'+json.dumps(counts)+'\n\nA：多类证据且包含核酸命中、病毒竞争最佳命中、回贴达到阈值；B：多类证据但缺少核酸命中或验证不完整；C：单类或未解决证据；D：细胞来源竞争冲突。分级是启发式复核优先级，不是感染、物种或新病毒确认。\n\n报告汇总图（分级分布、分组构成、覆盖总览）见 report_summary.html；A/B/C 候选分类组成图（宿主来源、基因组组成、植物病毒状态）见 composition_summary.html。图形摘要索引见 index.html（参考比对图与候选覆盖深度图）；PDF 为矢量导出，缩放不失真。覆盖图在有回贴深度数据，或报告表明确记录零深度时生成；后者显示全零曲线并在覆盖图清单标记 ok_zero_depth。\n\nICTV 科/属（`virus_family`、`virus_genus`）、基因组组成与宿主字段均源自参考病毒 VMR 映射，不代表当前样本的实际宿主或正式物种认定。汇总按推断参考相关名称分组，组数不是病毒物种数。新发现使用区域级竞争，旧结果保留原始判定。请结合 `discovery_priority`、`nt_pident`、`protein_pident`、`rdrp_hmm` 与来源 manifest 综合解读；新颖性、拼接质量、宿主和物种仍需独立验证。\n',encoding='utf-8')
  return validation

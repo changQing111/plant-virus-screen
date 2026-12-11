@@ -109,12 +109,19 @@ def write_manifest(path, rows):
             writer.writerow(row)
 
 
+def _hit_desc(value):
+    text = (value or "").strip()
+    if " | " in text:
+        return text.split(" | ", 1)[1].strip()
+    return text
+
+
 def annotation_from_row(row):
     return {
         "evidence_grade": (row.get("evidence_grade") or "").strip(),
         "putative_virus": (row.get("putative_virus") or row.get("candidate_name") or "").strip(),
-        "blastn_anno": (row.get("blastn_anno") or "").strip(),
-        "blastx_anno": (row.get("blastx_anno") or "").strip(),
+        "blastn_anno": (row.get("blastn_anno") or "").strip() or _hit_desc(row.get("best_nt_hit")),
+        "blastx_anno": (row.get("blastx_anno") or "").strip() or _hit_desc(row.get("best_protein_hit")),
         "mean_depth_tsv": (row.get("mapq20_mean_depth") or "").strip(),
         "breadth_1x_tsv": (row.get("mapq20_breadth_1x") or "").strip(),
     }

@@ -219,11 +219,11 @@ New runs use `samtools depth -s` to suppress double counting of overlapping pair
 
 Reporting selects the highest-bit-score qualifying nucleotide/protein hit and retrieves descriptions from the supplied reference FASTAs. Legacy logic infers a reference-related virus name and segment/protein description. Unknown groups are assigned contig-specific labels rather than being collapsed into one virus. `putative_segment_or_protein` now reflects the evidence actually present: nucleotide-only and RdRP-domain-only candidates are not labelled as protein-supported. The additional columns `nt_reference_name`, `protein_reference_name`, `reference_name_concordance` and `putative_virus_scope` record whether the nucleotide and protein references agree; a disagreement is a review flag, not a taxonomic conclusion, and never removes a candidate.
 
-The VMR mapper uses accession, normalized name and fallback genus/species-related mappings to attach genome composition, Baltimore group and reference host fields. Accession joins extract only complete INSDC/RefSeq nucleotide accessions from the best nucleotide hit, in stable order; numeric fragments are not extracted from UniProt IDs, protein descriptions or inferred names. Hit descriptions are additionally reduced to a conservative bare virus name by removing qualifiers such as `, complete genome`, `, complete cds`, `isolate X`, `strain X`, `segment N` and `(strain X)`; the exact description keeps priority and the cleaned name is accepted only when it resolves to a single VMR value. Ambisense `ssDNA(+/-)` maps to Baltimore group II. Mapping may fail or be ambiguous. It does **not** establish a definitive ICTV species assignment. `host_status` remains `undetermined`; `host_source` describes the reference virus, not the sampled organism's infection status. A missing plant-host match is reported as `plant_host_not_documented_by_this_mapping`, not proof that the candidate cannot infect plants. Some legacy output labels and the generated `REPORT.md` remain Chinese.
+The VMR mapper uses accession, normalized name and fallback genus/species/taxon-token mappings to attach reference virus family (`virus_family`), genus (`virus_genus`), `genome_composition` and `host_source`. Accession joins extract only complete INSDC/RefSeq nucleotide accessions from the best nucleotide hit, in stable order; numeric fragments are not extracted from UniProt IDs, protein descriptions or inferred names. Hit descriptions are additionally reduced to a conservative bare virus name by removing qualifiers such as `, complete genome`, `, complete cds`, `isolate X`, `strain X`, `segment N` and `(strain X)`; the exact description keeps priority and the cleaned name is accepted only when it resolves to a single VMR value. Mapping may fail or be ambiguous. It does **not** establish a definitive ICTV species assignment; `host_source` describes the reference virus, not the sampled organism's infection status. Global scope/validation disclaimers are recorded in `validation.json` and `REPORT.md` rather than repeated as constant columns on every candidate row.
 
 ### 9. Grade and summarize evidence
 
-Each candidate receives the grade and reason below, plus an independent `discovery_priority`. The older `priority=primary/secondary` field still derives only from A/B grades; use `discovery_priority` for novelty review. All candidates, including conflicts, remain in `annotated_candidates.tsv`. Summaries group by inferred reference-related names and retain contig IDs and grade counts. Multiple contigs may represent one viral genome or segment; a group count is **not** an established virus species count. Automated assembly merging, complete-genome reconstruction and formal species demarcation are not implemented.
+Each candidate receives an `evidence_grade` and an independent `discovery_priority`. All retained candidates (including conflicts) remain in `annotated_candidates.tsv`, sorted by review importance (`A_supported` → `B_supported` / `novelty_review_*` → `C_provisional` → `D_conflicting`, then descending contig length and mean depth) with a compact 23-column schema that includes alignment identity/length (`nt_pident`, `nt_align_len`, `protein_pident`, `protein_align_len`), `rdrp_hmm`, `mapq20_breadth_5x`, `virus_family` and `virus_genus`. A focused shortlist of A/B and novelty-review candidates is also written to `priority_candidates.tsv` for rapid expert review. Summaries group by inferred reference-related names and retain contig IDs and grade counts. Multiple contigs may represent one viral genome or segment; a group count is **not** an established virus species count. Automated assembly merging, complete-genome reconstruction and formal species demarcation are not implemented.
 
 ### 10. Plot and validate outputs
 
@@ -335,6 +335,7 @@ sample_virus_res/
 │   ├── mapping.flagstat.txt / candidates.bed
 │   └── depth_{all,mapq20}.tsv / coverage_{all,mapq20}.tsv
 └── report/
+    ├── priority_candidates.tsv
     ├── annotated_candidates.tsv
     ├── virus_evidence_summary.tsv
     ├── virus_summary_legacy.tsv
@@ -352,7 +353,7 @@ Mapping files exist only when mapping runs. Plot directories/logs depend on sele
 
 For `--existing-results`, the required source files are `final_candidates.tsv`, `all_contigs_audit.tsv`, `blastn.tsv`, `blastx.tsv`, `competitive_annotated.tsv`, `domain_evidence.tsv` and `manifest.json`. `coverage_mapq20.tsv` is optional, but qualifying mapping evidence is needed for grade A. Do not mix files from different assemblies or runs.
 
-Start interpretation with `annotated_candidates.tsv` (evidence, grade, reason, coverage, reference/VMR fields), then `virus_evidence_summary.tsv`. Confirm `run_manifest.json` says `completed` and `report/validation.json` says `passed`. These checks establish internal consistency, not biological truth.
+Start interpretation with `priority_candidates.tsv` (A/B and novelty-review shortlist), then inspect the full sorted `annotated_candidates.tsv` and `virus_evidence_summary.tsv`. Confirm `run_manifest.json` says `completed` and `report/validation.json` says `passed`. These checks establish internal consistency, not biological truth.
 
 ## Reproducibility, validation and limitations
 
@@ -363,7 +364,7 @@ bash -n screen_virus_res.sh
 "${PYTHON_BIN:-python3}" -m unittest discover -v
 ```
 
-Validation status as of 2026-11-16: 57 unit tests pass (`test_grading.py`, `test_evidence_policy.py`, `test_summary_layout.py`, `test_alignment_plots_layout.py`), and regenerated `nt_plots/` and `protein_plots/` native vector PDFs plus `docs/workflow_figure.svg`/`.pdf` pass `nature-figure` text-size (>=5 pt) and collision audits. Candidate gene trees require manually curated homolog sets per marker.
+Validation status as of 2026-12-02: 59 unit tests pass (`test_grading.py`, `test_evidence_policy.py`, `test_summary_layout.py`, `test_alignment_plots_layout.py`), and regenerated `nt_plots/` and `protein_plots/` native vector PDFs plus `docs/workflow_figure.svg`/`.pdf` pass `nature-figure` text-size (>=5 pt) and collision audits. Candidate gene trees require manually curated homolog sets per marker.
 
 Record assembly/read provenance, library preparation, tool versions and database releases for each study. Manifests record command arguments and selected hashes, but do not yet inventory every executable version and every discovery database hash. Existing-result mode does not comprehensively revalidate scientific equivalence of its resources.
 

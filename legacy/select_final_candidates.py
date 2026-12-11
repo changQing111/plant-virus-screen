@@ -403,6 +403,15 @@ def load_vmr_genome_maps(path):
     name_host_map = {}
     genus_host_map = {}
     species_host_map = {}
+    accession_family_map = {}
+    name_family_map = {}
+    genus_family_map = {}
+    species_family_map = {}
+    accession_genus_map = {}
+    name_genus_map = {}
+    genus_genus_map = {}
+    species_genus_map = {}
+    family_name_map = {}
 
     for row in rows[1:]:
         if not row:
@@ -411,30 +420,38 @@ def load_vmr_genome_maps(path):
 
         virus_names = row[index["Virus name(s)"]] if "Virus name(s)" in index and index["Virus name(s)"] < len(row) else ""
         virus_abbrs = row[index["Virus name abbreviation(s)"]] if "Virus name abbreviation(s)" in index and index["Virus name abbreviation(s)"] < len(row) else ""
-        genus = row[index["Genus"]] if "Genus" in index and index["Genus"] < len(row) else ""
-        species = row[index["Species"]] if "Species" in index and index["Species"] < len(row) else ""
+        family = row[index["Family"]].strip() if "Family" in index and index["Family"] < len(row) else ""
+        genus = row[index["Genus"]].strip() if "Genus" in index and index["Genus"] < len(row) else ""
+        species = row[index["Species"]].strip() if "Species" in index and index["Species"] < len(row) else ""
         accessions = row[index["Virus GENBANK accession"]] if "Virus GENBANK accession" in index and index["Virus GENBANK accession"] < len(row) else ""
         host_source = row[index["Host source"]].strip() if "Host source" in index and index["Host source"] < len(row) else ""
 
-        if genome:
-            for acc in extract_accessions(accessions):
-                add_consistent(accession_map, acc, genome)
-            for name in split_multi_value(virus_names):
-                add_consistent(name_map, normalize_name(name), genome)
-            for abbr in split_multi_value(virus_abbrs):
-                add_consistent(name_map, normalize_name(abbr), genome)
-            add_consistent(genus_map, normalize_name(genus), genome)
-            add_consistent(species_map, normalize_name(species), genome)
+        acc_list = extract_accessions(accessions)
+        norm_names = [normalize_name(name) for name in split_multi_value(virus_names)]
+        norm_abbrs = [normalize_name(abbr) for abbr in split_multi_value(virus_abbrs)]
+        norm_genus = normalize_name(genus)
+        norm_species = normalize_name(species)
+        norm_family = normalize_name(family)
 
-        if host_source:
-            for acc in extract_accessions(accessions):
-                add_consistent(accession_host_map, acc, host_source)
-            for name in split_multi_value(virus_names):
-                add_consistent(name_host_map, normalize_name(name), host_source)
-            for abbr in split_multi_value(virus_abbrs):
-                add_consistent(name_host_map, normalize_name(abbr), host_source)
-            add_consistent(genus_host_map, normalize_name(genus), host_source)
-            add_consistent(species_host_map, normalize_name(species), host_source)
+        if family:
+            add_consistent(family_name_map, norm_family, family)
+
+        def _register(val, amap, nmap, gmap, smap):
+            if not val:
+                return
+            for acc in acc_list:
+                add_consistent(amap, acc, val)
+            for n in norm_names:
+                add_consistent(nmap, n, val)
+            for a in norm_abbrs:
+                add_consistent(nmap, a, val)
+            add_consistent(gmap, norm_genus, val)
+            add_consistent(smap, norm_species, val)
+
+        _register(genome, accession_map, name_map, genus_map, species_map)
+        _register(host_source, accession_host_map, name_host_map, genus_host_map, species_host_map)
+        _register(family, accession_family_map, name_family_map, genus_family_map, species_family_map)
+        _register(genus, accession_genus_map, name_genus_map, genus_genus_map, species_genus_map)
 
     return (
         accession_map,
@@ -445,6 +462,15 @@ def load_vmr_genome_maps(path):
         name_host_map,
         genus_host_map,
         species_host_map,
+        accession_family_map,
+        name_family_map,
+        genus_family_map,
+        species_family_map,
+        accession_genus_map,
+        name_genus_map,
+        genus_genus_map,
+        species_genus_map,
+        family_name_map,
     )
 
 
@@ -475,28 +501,67 @@ def classify_plant_virus(host_source):
 
 
 def annotate_with_vmr(rows, vmr_xlsx):
-    (
-        accession_map,
-        name_map,
-        genus_map,
-        species_map,
-        accession_host_map,
-        name_host_map,
-        genus_host_map,
-        species_host_map,
-    ) = load_vmr_genome_maps(vmr_xlsx)
+    maps = load_vmr_genome_maps(vmr_xlsx)
+    if len(maps) == 8:
+        (
+            accession_map,
+            name_map,
+            genus_map,
+            species_map,
+            accession_host_map,
+            name_host_map,
+            genus_host_map,
+            species_host_map,
+        ) = maps
+        accession_family_map = {}
+        name_family_map = {}
+        genus_family_map = {}
+        species_family_map = {}
+        accession_genus_map = {}
+        name_genus_map = {}
+        genus_genus_map = {}
+        species_genus_map = {}
+        family_name_map = {}
+    else:
+        (
+            accession_map,
+            name_map,
+            genus_map,
+            species_map,
+            accession_host_map,
+            name_host_map,
+            genus_host_map,
+            species_host_map,
+            accession_family_map,
+            name_family_map,
+            genus_family_map,
+            species_family_map,
+            accession_genus_map,
+            name_genus_map,
+            genus_genus_map,
+            species_genus_map,
+            family_name_map,
+        ) = maps
+
     for row in rows:
         genome = ""
         host_source = ""
+        virus_family = ""
+        virus_genus = ""
 
         # VMR stores nucleotide GenBank/RefSeq accessions. Restrict accession
         # joins to the nucleotide hit; protein IDs and inferred names are
         # handled by the explicit name/species/genus fallbacks below.
         for acc in extract_accessions(row.get("best_nt_hit", "")):
-            genome = unique_mapping_value(accession_map, acc)
+            if not genome:
+                genome = unique_mapping_value(accession_map, acc)
             if not host_source:
                 host_source = unique_mapping_value(accession_host_map, acc)
-            if genome:
+            if not virus_family:
+                virus_family = unique_mapping_value(accession_family_map, acc)
+            if not virus_genus:
+                virus_genus = unique_mapping_value(accession_genus_map, acc)
+            if genome and host_source and virus_family and virus_genus:
                 break
 
         raw_names = []
@@ -539,17 +604,64 @@ def annotate_with_vmr(rows, vmr_xlsx):
                     or unique_mapping_value(species_host_map, norm)
                     or unique_mapping_value(genus_host_map, norm)
                 )
-            if genome and host_source:
+            if not virus_family:
+                virus_family = (
+                    unique_mapping_value(name_family_map, norm)
+                    or unique_mapping_value(species_family_map, norm)
+                    or unique_mapping_value(genus_family_map, norm)
+                    or unique_mapping_value(family_name_map, norm)
+                )
+            if not virus_genus:
+                virus_genus = (
+                    unique_mapping_value(name_genus_map, norm)
+                    or unique_mapping_value(species_genus_map, norm)
+                    or unique_mapping_value(genus_genus_map, norm)
+                )
+            if genome and host_source and virus_family and virus_genus:
                 break
 
+        putative_norm = normalize_name(row.get("putative_virus", "").replace("-like", "").replace("_like", ""))
         if not genome:
             genome = infer_genome_from_putative_virus(row.get("putative_virus", ""), genus_map)
         if not host_source:
-            host_source = unique_mapping_value(
-                genus_host_map,
-                normalize_name(row.get("putative_virus", "").replace("-like", "").replace("_like", "")),
+            host_source = unique_mapping_value(genus_host_map, putative_norm)
+        if not virus_family:
+            virus_family = (
+                unique_mapping_value(genus_family_map, putative_norm)
+                or unique_mapping_value(family_name_map, putative_norm)
             )
+        if not virus_genus:
+            virus_genus = unique_mapping_value(genus_genus_map, putative_norm)
 
+        # Conservative exact-taxon token fallback when the full virus name is
+        # not yet in VMR (e.g., "Cinnamomum chago deltapartitivirus 1" or
+        # "Mimiviridae sp."). ICTV genus and family tokens are distinct taxon
+        # names (>6 chars), and unique_mapping_value prevents ambiguous matches.
+        if (not virus_genus or not virus_family) and (genus_genus_map or family_name_map):
+            token_sources = [row.get("putative_virus", ""), os_name] + cleaned_names
+            for src_text in token_sources:
+                for token in normalize_name(src_text).split():
+                    if len(token) < 7 or token == "virus":
+                        continue
+                    if not virus_genus:
+                        matched_genus = unique_mapping_value(genus_genus_map, token)
+                        if matched_genus:
+                            virus_genus = matched_genus
+                            if not virus_family:
+                                virus_family = unique_mapping_value(genus_family_map, token)
+                            if not genome:
+                                genome = unique_mapping_value(genus_map, token)
+                    if not virus_family:
+                        matched_family = unique_mapping_value(family_name_map, token)
+                        if matched_family:
+                            virus_family = matched_family
+                    if virus_genus and virus_family:
+                        break
+                if virus_genus and virus_family:
+                    break
+
+        row["virus_family"] = virus_family
+        row["virus_genus"] = virus_genus
         row["genome_composition"] = genome
         row["virus_genome_type_cn"] = genome_type_cn(genome)
         row["baltimore_group"] = baltimore_group(genome)

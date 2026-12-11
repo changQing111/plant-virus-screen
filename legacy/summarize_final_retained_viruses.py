@@ -2,8 +2,15 @@
 
 import argparse
 import csv
+import sys
 from collections import OrderedDict
 from pathlib import Path
+
+_LEGACY_DIR = str(Path(__file__).resolve().parent)
+if _LEGACY_DIR not in sys.path:
+    sys.path.insert(0, _LEGACY_DIR)
+
+import select_final_candidates as sfc
 
 
 def split_sorted_join(values):
@@ -24,14 +31,24 @@ def summarize_rows(rows):
         if not virus:
             virus = "Unknown virus"
 
+        genome = (row.get("genome_composition") or "").strip()
+        genome_cn = (row.get("virus_genome_type_cn") or "").strip() or sfc.genome_type_cn(genome)
+        baltimore = (row.get("baltimore_group") or "").strip() or sfc.baltimore_group(genome)
+        host_src = (row.get("host_source") or "").strip()
+        plant_status = (row.get("plant_virus_status") or "").strip()
+        if not plant_status:
+            plant_status = sfc.classify_plant_virus(host_src)
+            if plant_status == "non-plant virus":
+                plant_status = "plant_host_not_documented_by_this_mapping"
+
         if virus not in grouped:
             grouped[virus] = {
                 "putative_virus": virus,
-                "genome_composition": row.get("genome_composition", "").strip(),
-                "virus_genome_type_cn": row.get("virus_genome_type_cn", "").strip(),
-                "baltimore_group": row.get("baltimore_group", "").strip(),
-                "host_source": row.get("host_source", "").strip(),
-                "plant_virus_status": row.get("plant_virus_status", "").strip(),
+                "genome_composition": genome,
+                "virus_genome_type_cn": genome_cn,
+                "baltimore_group": baltimore,
+                "host_source": host_src,
+                "plant_virus_status": plant_status,
                 "contig_ids": set(),
                 "group_ids": set(),
                 "candidate_names": set(),
@@ -41,15 +58,20 @@ def summarize_rows(rows):
 
         bucket = grouped[virus]
 
-        rep_id = (row.get("representative_query_id") or "").strip()
+        rep_id = (
+            row.get("representative_query_id")
+            or row.get("contig_id")
+            or row.get("query_id")
+            or ""
+        ).strip()
         if rep_id:
             bucket["contig_ids"].add(rep_id)
 
-        group_id = (row.get("group_id") or "").strip()
+        group_id = (row.get("group_id") or virus).strip()
         if group_id:
             bucket["group_ids"].add(group_id)
 
-        candidate_name = (row.get("candidate_name") or "").strip()
+        candidate_name = (row.get("candidate_name") or virus).strip()
         if candidate_name:
             bucket["candidate_names"].add(candidate_name)
 
@@ -58,21 +80,23 @@ def summarize_rows(rows):
             bucket["segment_or_protein"].add(segment)
 
         priority = (row.get("priority") or "").strip().lower()
+        if not priority and row.get("evidence_grade"):
+            priority = "primary" if row["evidence_grade"].startswith(("A_", "B_")) else "secondary"
         if priority in bucket["priority_counts"]:
             bucket["priority_counts"][priority] += 1
         else:
             bucket["priority_counts"]["other"] += 1
 
         if not bucket["genome_composition"]:
-            bucket["genome_composition"] = (row.get("genome_composition") or "").strip()
+            bucket["genome_composition"] = genome
         if not bucket["virus_genome_type_cn"]:
-            bucket["virus_genome_type_cn"] = (row.get("virus_genome_type_cn") or "").strip()
+            bucket["virus_genome_type_cn"] = genome_cn
         if not bucket["baltimore_group"]:
-            bucket["baltimore_group"] = (row.get("baltimore_group") or "").strip()
+            bucket["baltimore_group"] = baltimore
         if not bucket["host_source"]:
-            bucket["host_source"] = (row.get("host_source") or "").strip()
+            bucket["host_source"] = host_src
         if not bucket["plant_virus_status"]:
-            bucket["plant_virus_status"] = (row.get("plant_virus_status") or "").strip()
+            bucket["plant_virus_status"] = plant_status
 
     summary = []
     for bucket in grouped.values():
