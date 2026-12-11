@@ -2,11 +2,11 @@
 
 [中文版](README.zh-CN.md)
 
-An assembly-based workflow for discovering virus-related sequences in plant transcriptomes and producing auditable evidence reports. The current workflow combines a curated RdRp panel, regional competition, separate discovery priority, ICTV VMR annotation and evidence plots, with optional assembly diagnostics and gene-tree analysis.
+An end-to-end and assembly-based workflow for discovering virus-related sequences in plant transcriptomes (including reference-free diseased leaves) and producing auditable evidence reports. The workflow supports optional integrated de novo transcriptome/viral assembly (`fastp`, `BBDuk`/`SortMeRNA` rRNA depletion, assembly-only `BBNorm`, dual `rnaviralSPAdes`/`rnaSPAdes`, `MMseqs2`/`CD-HIT-EST` deduplication) alongside a curated RdRp panel, regional competition, separate discovery priority, ICTV VMR annotation and evidence plots, with optional assembly diagnostics and gene-tree analysis.
 
 Policy identifiers: `evidence_policy_version=1.0.0`, `hmm_policy=curated_core_v1`, `competition_method=regional_v1`; report `grading_version=0.3.0-separate-discovery-priority`. These identify separate policies, not a new released package version.
 
-This workflow identifies **candidates**, not confirmed infections or species. It accepts an existing assembly; read cleaning and assembly are upstream tasks. Reads are optional for discovery but required for mapping-supported grade A. Searches are not restricted to plant viruses: sequences from associated organisms may also be detected.
+This workflow identifies **candidates**, not confirmed infections or species. It accepts either an existing assembly (`--query`) or paired-end reads (`--reads1`/`--reads2` without `--query`) for integrated de novo assembly before discovery. Reads are optional when supplying `--query`, but required for integrated assembly or mapping-supported grade A. Searches are not restricted to plant viruses: sequences from associated organisms may also be detected.
 
 ## Workflow overview
 
@@ -36,9 +36,9 @@ Use a Unix-like shell with Bash and Python 3. Install the Python dependency in y
 python3 -m pip install -r requirements.txt
 ```
 
-`requirements.txt` currently specifies `biopython>=1.85`. Fresh discovery requires BLASTN, DIAMOND and HMMER (`hmmsearch`); read mapping also requires BWA and samtools (including `depth -s` support). Optional gene trees require MAFFT and IQ-TREE. Plotting does not require LibreOffice: figures are self-contained HTML with an inline SVG, and PDF exports are generated natively as vector PDF by the shared rendering layer (no external converter).
+`requirements.txt` currently specifies `biopython>=1.85`. Fresh discovery requires BLASTN, DIAMOND and HMMER (`hmmsearch`); read mapping also requires BWA and samtools (including `depth -s` support). Integrated de novo assembly (when `--query` is omitted) requires `spades.py` plus optional preprocessing/deduplication tools depending on flags: `fastp` (default QC), `bbduk.sh` or `sortmerna` (rRNA depletion), `bbnorm.sh` (assembly-only depth normalization), and `mmseqs` or `cd-hit-est` (deduplication). Optional gene trees require MAFFT and IQ-TREE. Plotting does not require LibreOffice: figures are self-contained HTML with an inline SVG, and PDF exports are generated natively as vector PDF by the shared rendering layer (no external converter).
 
-The discovery engine still defaults to development-machine executable paths. On another machine, explicitly set **absolute executable paths**, for example:
+The discovery engine defaults to development-machine executable paths, whereas the assembly module checks `*_BIN` environment overrides, then `PATH`, then fallback paths. On another machine, explicitly set **absolute executable paths** for discovery (and optionally assembly), for example:
 
 ```bash
 export PYTHON_BIN=/absolute/path/to/env/bin/python
@@ -47,15 +47,24 @@ export DIAMOND_BIN=/absolute/path/to/diamond
 export HMMSEARCH_BIN=/absolute/path/to/hmmsearch
 export BWA_BIN=/absolute/path/to/bwa
 export SAMTOOLS_BIN=/absolute/path/to/samtools
+# Optional overrides for integrated de novo assembly (also auto-discovered on PATH):
+export FASTP_BIN=/absolute/path/to/fastp
+export BBDUK_BIN=/absolute/path/to/bbduk.sh
+export SORTMERNA_BIN=/absolute/path/to/sortmerna
+export BBNORM_BIN=/absolute/path/to/bbnorm.sh
+export SPADES_BIN=/absolute/path/to/spades.py
+export MMSEQS_BIN=/absolute/path/to/mmseqs
+export CDHIT_BIN=/absolute/path/to/cd-hit-est
 ```
 
-Replace these placeholders with installed tools. Bare command names are not sufficient for discovery preflight because executable checks use file paths. `PYTHON_BIN` selects the interpreter used by the shell entry point. Reporting existing results does not invoke the discovery tools.
+Replace these placeholders with installed tools. Bare command names are not sufficient for discovery preflight because discovery executable checks use file paths. `PYTHON_BIN` selects the interpreter used by the shell entry point. Reporting existing results does not invoke assembly or discovery tools.
 
 ### Data resources
 
 | Resource | Argument | Purpose |
 |---|---|---|
-| Assembly FASTA | `--query` | Unique contig IDs; full assembly, not only preselected viral contigs |
+| Assembly FASTA | `--query` | Optional: existing full assembly with unique contig IDs; omit with `--reads1`/`--reads2` to run integrated de novo assembly |
+| rRNA reference FASTA | `--rrna-db` | Optional: host-reference-free rRNA FASTA (e.g., SILVA SSU+LSU) for BBDuk or SortMeRNA depletion during assembly |
 | Viral nucleotide BLAST database prefix | `--nt-db` | BLASTN discovery; provide the prefix, not a single index filename |
 | Viral protein DIAMOND database | `--viral-db` | Translated similarity discovery |
 | Competitive DIAMOND database | `--competitive-db` | Compare candidates against viral and cellular proteins |
@@ -65,7 +74,7 @@ Replace these placeholders with installed tools. Bare command names are not suff
 | Viral nucleotide FASTA | `--nt-fasta` | Reference labels for reporting; plain FASTA |
 | Viral protein FASTA | `--protein-fasta` | Reference labels and protein plots; plain FASTA |
 | ICTV VMR workbook | `--vmr` | Reference-derived genome and host annotations |
-| Paired-end reads | `--reads1`, `--reads2` | Optional mapping against the full assembly |
+| Paired-end reads | `--reads1`, `--reads2` | Required for integrated assembly (when `--query` is omitted); optional for mapping against an existing `--query` assembly |
 
 Build BLAST and DIAMOND databases with the corresponding tools before running. Keep each database and its source FASTA consistent, including full subject IDs. Large sequence databases, Pfam, reads, assemblies and sample results are not bundled.
 
@@ -104,7 +113,35 @@ cd plant-virus-screen
 
 All `/path/to/...` values below are placeholders. Output directories must not already exist. Configure executable paths as described above.
 
-### Full discovery with paired reads
+### End-to-end from raw paired reads (integrated de novo assembly)
+
+Omit `--query` and provide `--reads1`/`--reads2` to run host-reference-free preprocessing (`fastp` -> optional `BBDuk`/`SortMeRNA` rRNA depletion -> optional assembly-only `BBNorm` normalization), complementary `rnaviralSPAdes` + `rnaSPAdes` assembly, deduplication, discovery and reporting in one command:
+
+```bash
+bash screen_virus_res.sh \
+  --reads1 /path/to/raw_R1.fastq.gz \
+  --reads2 /path/to/raw_R2.fastq.gz \
+  --rrna-filter bbduk \
+  --rrna-db /path/to/silva_rRNA.fasta \
+  --normalize \
+  --assembler dual \
+  --dedup-tool mmseqs \
+  --memory-gb 64 \
+  --nt-db /path/to/viral_nt_db \
+  --viral-db /path/to/viral_protein.dmnd \
+  --competitive-db /path/to/competitive.dmnd \
+  --competitive-fasta /path/to/competitive.fasta.gz \
+  --taxonomy-map /path/to/competitive_taxonomy.tsv \
+  --pfam /path/to/Pfam-A.hmm \
+  --vmr data/VMR_MSL41.v1.20260320.xlsx \
+  --nt-fasta /path/to/viral_nt.fasta \
+  --protein-fasta /path/to/viral_protein.fasta \
+  --threads 8 --plots supported --out sample_virus_res
+```
+
+When `--normalize` is enabled, BBNorm downsamples ultra-deep k-mers for **assembly only**; downstream BWA mapping automatically receives the un-normalized clean/non-rRNA reads (`mapping_reads1`/`mapping_reads2`) for unbiased coverage estimation. Append `--preflight` to validate both assembly and discovery tools/inputs before submitting a long job. You can also run the assembly stage standalone via `"${PYTHON_BIN:-python3}" enhanced_v1/assemble.py --help`.
+
+### Full discovery from an existing assembly with paired reads
 
 ```bash
 bash screen_virus_res.sh \
@@ -143,6 +180,16 @@ bash screen_virus_res.sh \
 This runs annotation, grading, summaries and plotting only. Do not add discovery options such as `--query`, `--threads` or `--no-mapping` to `--existing-results`. The source manifest must say `completed`; required files are listed below. Existing source outputs are not modified.
 
 ## Workflow, step by step
+
+### 0. Optional integrated de novo assembly (when `--query` is omitted)
+
+When `--query` is omitted and `--reads1`/`--reads2` are provided, `unified_pipeline.py` runs `enhanced_v1/assemble.py` into `assembly/` before discovery:
+
+1. **Read QC (`fastp`)**: trims low-quality ends and drops short reads (defaults: `-q 20`, `-l 75`, `-5 -3`, up to 16 threads; skip with `--skip-qc` for pre-cleaned reads).
+2. **Optional host-reference-free rRNA depletion (`--rrna-filter`)**: removes plant/microbial rRNA against a user-supplied rRNA FASTA (`--rrna-db`, e.g., SILVA SSU/LSU) using either **BBDuk** (`--rrna-filter bbduk`, auto-selected if `--rrna-db` is supplied without `--rrna-filter`) or **SortMeRNA** (`--rrna-filter sortmerna`). Un-normalized clean/non-rRNA paired reads are preserved as `mapping_reads1`/`mapping_reads2` for downstream BWA coverage.
+3. **Optional assembly-only depth normalization (`--normalize`)**: runs **BBNorm** (`target=100`, `min=2` by default) to tame extreme viral coverage spikes (e.g., >100,000× tobamoviruses) that otherwise fragment or explode de Bruijn assembly graphs into redundant isoforms, without biasing read-mapping depths.
+4. **De novo assembly (`--assembler`)**: supports `dual` (default: complementary `spades.py --rnaviral` plus `spades.py --rna`), `rnaviral` only, or `rnaspades` only. By default `rnaSPAdes` contributes `hard_filtered_transcripts.fasta` (`--rnaspades-output hard_filtered`) to suppress noisy splice isoforms while retaining long viral genomes missed by a single mode.
+5. **Filtering and deduplication**: drops contigs shorter than `--min-contig-len` (default 300 bp), prefixes contig IDs by source (`rnaviral_` / `spades_`), optionally collapses `rnaSPAdes` `_g<N>_` graph-component isoforms (`--collapse-spades-isoforms`, off by default to avoid merging co-infecting close relatives), and clusters high-identity duplicates using **MMseqs2 `linclust`** (`--dedup-tool mmseqs`, default `--dedup-id 0.98 --dedup-cov 0.85` with `--cov-mode 1`) or **CD-HIT-EST** (`--dedup-tool cdhit`). Metrics are logged in `assembly/assembly_summary.tsv` and `assembly/assembly_manifest.json`.
 
 ### 1. Validate inputs and initialize provenance
 
@@ -213,17 +260,17 @@ Existing results without `competition_method=regional_v1` are validated with the
 
 BWA indexes a copy of the **full assembly** and maps paired reads with BWA-MEM. samtools sorts/indexes the BAM, runs `quickcheck` and `flagstat`, and measures depth over candidate contigs. The full assembly gives related noncandidate transcripts a chance to compete for reads; it is not a substitute for a host-reference analysis.
 
-New runs use `samtools depth -s` to suppress double counting of overlapping paired reads. Two coverage tables are produced: all accepted alignments (`-Q 0`) and MAPQ≥20 (`-Q 20`). Each contains mean depth, fraction of contig bases with depth≥1, and fraction with depth≥5. The denominator is full contig length. Only MAPQ≥20 breadth at 1× and mean depth enter grade A. Library duplicates, contamination, strand support and local coverage discontinuities are not automatically resolved. Mapping is skipped if there are no candidates or `--no-mapping` is requested.
+New runs use `samtools depth -s` to suppress double counting of overlapping paired reads. Two coverage tables are produced: all accepted alignments (`-Q 0`) and MAPQ≥20 (`-Q 20`). Each contains mean depth, fraction of contig bases with depth≥1, and fraction with depth≥5. The denominator is full contig length. Only MAPQ≥20 breadth at 1× and mean depth enter grade A. When a candidate fails the MAPQ≥20 thresholds while passing the same thresholds at MAPQ≥0 with a substantial breadth drop (≥0.20) or depth drop (≥5×), reporting annotates `mapping_flag` as `multimap_collapse (Q0_b1x=..., Q0_depth=...)` so reviewers can immediately distinguish multi-mapping across redundant isoforms from true low coverage. Library duplicates, contamination, strand support and local coverage discontinuities are not automatically resolved. Mapping is skipped if there are no candidates or `--no-mapping` is requested.
 
 ### 8. Attach reference and ICTV annotations
 
-Reporting selects the highest-bit-score qualifying nucleotide/protein hit and retrieves descriptions from the supplied reference FASTAs. Legacy logic infers a reference-related virus name and segment/protein description. Unknown groups are assigned contig-specific labels rather than being collapsed into one virus. `putative_segment_or_protein` now reflects the evidence actually present: nucleotide-only and RdRP-domain-only candidates are not labelled as protein-supported. The additional columns `nt_reference_name`, `protein_reference_name`, `reference_name_concordance` and `putative_virus_scope` record whether the nucleotide and protein references agree; a disagreement is a review flag, not a taxonomic conclusion, and never removes a candidate.
+Reporting selects the highest-bit-score qualifying nucleotide/protein hit and retrieves descriptions from the supplied reference FASTAs. Legacy logic infers a reference-related virus name and segment/protein description. Unknown groups are assigned contig-specific labels rather than being collapsed into one virus. `putative_segment_or_protein` now reflects the evidence actually present: nucleotide-only and RdRP-domain-only candidates are not labelled as protein-supported. `reference_name_concordance` records whether the cleaned nucleotide and protein reference names agree; a disagreement is a review flag, not a taxonomic conclusion, and never removes a candidate.
 
 The VMR mapper uses accession, normalized name and fallback genus/species/taxon-token mappings to attach reference virus family (`virus_family`), genus (`virus_genus`), `genome_composition` and `host_source`. Accession joins extract only complete INSDC/RefSeq nucleotide accessions from the best nucleotide hit, in stable order; numeric fragments are not extracted from UniProt IDs, protein descriptions or inferred names. Hit descriptions are additionally reduced to a conservative bare virus name by removing qualifiers such as `, complete genome`, `, complete cds`, `isolate X`, `strain X`, `segment N` and `(strain X)`; the exact description keeps priority and the cleaned name is accepted only when it resolves to a single VMR value. Mapping may fail or be ambiguous. It does **not** establish a definitive ICTV species assignment; `host_source` describes the reference virus, not the sampled organism's infection status. Global scope/validation disclaimers are recorded in `validation.json` and `REPORT.md` rather than repeated as constant columns on every candidate row.
 
 ### 9. Grade and summarize evidence
 
-Each candidate receives an `evidence_grade` and an independent `discovery_priority`. All retained candidates (including conflicts) remain in `annotated_candidates.tsv`, sorted by review importance (`A_supported` → `B_supported` / `novelty_review_*` → `C_provisional` → `D_conflicting`, then descending contig length and mean depth) with a compact 23-column schema that includes alignment identity/length (`nt_pident`, `nt_align_len`, `protein_pident`, `protein_align_len`), `rdrp_hmm`, `mapq20_breadth_5x`, `virus_family` and `virus_genus`. A focused shortlist of A/B and novelty-review candidates is also written to `priority_candidates.tsv` for rapid expert review. Summaries group by inferred reference-related names and retain contig IDs and grade counts. Multiple contigs may represent one viral genome or segment; a group count is **not** an established virus species count. Automated assembly merging, complete-genome reconstruction and formal species demarcation are not implemented.
+Each candidate receives an `evidence_grade` and an independent `discovery_priority`. All retained candidates (including conflicts) remain in `annotated_candidates.tsv`, sorted by review importance (`A_supported` → `B_supported` / `novelty_review_*` → `C_provisional` → `D_conflicting`, then descending contig length and mean depth) with a compact 24-column schema that includes alignment identity/length (`nt_pident`, `nt_align_len`, `protein_pident`, `protein_align_len`), `rdrp_hmm`, `mapq20_breadth_5x`, `mapping_flag`, `virus_family` and `virus_genus`. A focused shortlist of A/B and novelty-review candidates is also written to `priority_candidates.tsv` for rapid expert review. Summaries group by inferred reference-related names and retain contig IDs and grade counts. Multiple contigs may represent one viral genome or segment; a group count is **not** an established virus species count. Automated assembly merging, complete-genome reconstruction and formal species demarcation are not implemented.
 
 ### 10. Plot and validate outputs
 
@@ -255,9 +302,9 @@ A–D grades remain for compatibility. The separate `discovery_priority` is eval
 | `novelty_review_pending_mapping` | Same curated RdRp condition, but mapping thresholds are not met or coverage is absent |
 | `homology_review` | Other candidates, including domain evidence from legacy runs |
 
-No nucleotide hit is required for novelty review. `no_hit` and `unclassified` competition can still receive novelty-review priority; this does **not** resolve source uncertainty. `novelty_review_high` also applies when nt evidence exists: it is a review queue, not a measurement of sequence novelty. Review `discovery_priority_reason` and interval evidence alongside the grade. `mixed`/`ambiguous` do not automatically become grade D under the compatibility rules; use `review_conflict` to find them.
+No nucleotide hit is required for novelty review. `no_hit` and `unclassified` competition can still receive novelty-review priority; this does **not** resolve source uncertainty. `novelty_review_high` also applies when nt evidence exists: it is a review queue, not a measurement of sequence novelty. Review `discovery_priority`, `mapping_flag`, `rdrp_hmm` and interval evidence (`discovery/competitive_regions.tsv`) alongside the grade. `mixed`/`ambiguous` do not automatically become grade D under the compatibility rules; use `review_conflict` to find them.
 
-The annotated report currently sets `novelty_status=not_assessed_requires_reference_comparison_and_phylogeny` and `assembly_validation_status=not_assessed`. Separate follow-up outputs do not automatically update these fields or upgrade grades.
+`report/validation.json` records `novelty_status=not_assessed_requires_reference_comparison_and_phylogeny` and `assembly_validation_status=not_assessed` in its global `disclaimers` block. Separate follow-up outputs do not automatically update these disclaimers or upgrade grades.
 
 ## Assembly diagnostics and phylogeny
 
@@ -310,10 +357,22 @@ The helper's `--iqtree` default remains `iqtree2`; explicitly supply the install
 | `--mapping-breadth` | 0.8, range 0–1 |
 | `--mapping-depth` | 5.0, nonnegative |
 
+| Assembly option (when `--query` is omitted) | Default / role |
+|---|---|
+| `--memory-gb`, `--bbtools-memory-gb` | `64` GB for SPAdes; BBTools (`BBDuk`/`BBNorm`) defaults to `min(memory-gb, 31)` GB for JVM CompressedOops |
+| `--skip-qc`, `--qc-min-qual`, `--qc-min-len` | Run `fastp` (`-q 20 -l 75`) by default; skip for pre-cleaned reads |
+| `--rrna-filter`, `--rrna-db`, `--rrna-k`, `--rrna-hdist` | `none` (auto-selects `bbduk` when `--rrna-db` is set); choices `none`, `bbduk`, `sortmerna`; BBDuk defaults `k=31`, `qhdist=0` (use `--rrna-hdist 1` for higher sensitivity) |
+| `--normalize`, `--norm-target`, `--norm-min` | Off; enable assembly-only BBNorm (`target=100`, `min=2`); mapping still uses un-normalized reads |
+| `--assembler`, `--rnaspades-output` | `dual` (`rnaviralSPAdes` + `rnaSPAdes`); choices `dual`, `rnaviral`, `rnaspades`; `rnaSPAdes` defaults to `hard_filtered` |
+| `--min-contig-len`, `--collapse-spades-isoforms` | `300` bp cutoff; optional collapsing of `rnaSPAdes` `_g<N>_` graph components (off by default) |
+| `--dedup-tool`, `--dedup-id`, `--dedup-cov` | `mmseqs` (`mmseqs`, `cdhit`, `none`); defaults `0.98` identity, `0.85` shorter-sequence coverage |
+| `--keep-intermediates` | Off; retain temporary SortMeRNA/MMseqs2 work directories and discarded rRNA/unpaired FASTQs |
+
 Fresh-discovery options are forwarded to the enhanced engine: `--query`, `--reads1`, `--reads2`, `--threads` (8), `--nt-db`, `--viral-db`, `--competitive-db`, `--competitive-fasta`, `--taxonomy-map`, `--pfam`, `--no-mapping`, `--preflight`, and paired `--blastn`/`--blastx` (reuse rules above). Explicitly supply database paths on new machines. The compatibility flag `--enhanced` is accepted but is unnecessary; there are no implemented `--profile full` or `--config` options.
 
 ```bash
 bash screen_virus_res.sh --help
+"${PYTHON_BIN:-python3}" enhanced_v1/assemble.py --help
 "${PYTHON_BIN:-python3}" enhanced_v1/pipeline.py --help
 ```
 
@@ -322,6 +381,13 @@ bash screen_virus_res.sh --help
 ```text
 sample_virus_res/
 ├── run_manifest.json
+├── assembly/                      # Integrated assembly mode only (when --query is omitted)
+│   ├── assembly_manifest.json / assembly_summary.tsv / commands.log
+│   ├── fastp.json / fastp.html / clean_{1,2}.fq.gz
+│   ├── rrna_stats.txt / non_rrna_{1,2}.fq.gz      # When rRNA filter is enabled
+│   ├── bbnorm_kmer_hist.txt / norm_{1,2}.fq.gz    # When --normalize is enabled
+│   ├── rnaviral_spades/ / rna_spades/
+│   └── merged_representatives.fasta
 ├── discovery/                     # Fresh discovery only
 │   ├── manifest.json / commands.log
 │   ├── blastn.tsv / blastx.tsv
@@ -364,7 +430,7 @@ bash -n screen_virus_res.sh
 "${PYTHON_BIN:-python3}" -m unittest discover -v
 ```
 
-Validation status as of 2026-12-02: 59 unit tests pass (`test_grading.py`, `test_evidence_policy.py`, `test_summary_layout.py`, `test_alignment_plots_layout.py`), and regenerated `nt_plots/` and `protein_plots/` native vector PDFs plus `docs/workflow_figure.svg`/`.pdf` pass `nature-figure` text-size (>=5 pt) and collision audits. Candidate gene trees require manually curated homolog sets per marker.
+Validation status as of 2026-12-11: 69 unit tests pass (`test_assembly.py`, `test_grading.py`, `test_evidence_policy.py`, `test_summary_layout.py`, `test_alignment_plots_layout.py`), and regenerated `nt_plots/` and `protein_plots/` native vector PDFs plus `docs/workflow_figure.svg`/`.pdf` pass `nature-figure` text-size (>=5 pt) and collision audits. Candidate gene trees require manually curated homolog sets per marker.
 
 Record assembly/read provenance, library preparation, tool versions and database releases for each study. Manifests record command arguments and selected hashes, but do not yet inventory every executable version and every discovery database hash. Existing-result mode does not comprehensively revalidate scientific equivalence of its resources.
 

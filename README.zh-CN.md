@@ -2,11 +2,11 @@
 
 [English](README.md)
 
-基于已组装转录组的植物样本病毒相关序列发现与证据报告流程。当前流程包含 RdRp 白名单、区域竞争、独立的新病毒复核优先级、ICTV VMR 注释及证据绘图，并提供可选拼接诊断与基因树分析。
+支持端到端从头组装与已有组装输入的植物转录组病毒相关序列发现与证据报告流程（适用于无参考基因组的植物病叶样本）。流程可选集成从头转录组/病毒组装（`fastp`、`BBDuk`/`SortMeRNA` 去 rRNA、仅用于组装的 `BBNorm` 深度均一化、`rnaviralSPAdes`/`rnaSPAdes` 双模式互补拼接、`MMseqs2`/`CD-HIT-EST` 去冗余），并与 RdRp 白名单、区域竞争、独立的新病毒复核优先级、ICTV VMR 注释、证据绘图及可选拼接诊断与基因树分析衔接。
 
 策略标识分别为 `evidence_policy_version=1.0.0`、`hmm_policy=curated_core_v1`、`competition_method=regional_v1`，报告分级版本为 `0.3.0-separate-discovery-priority`；这些是不同策略的标识，不代表发布了新的软件包版本。
 
-本流程输出**候选序列与复核优先级**，不能直接确诊感染或确定物种。输入为已有组装；原始 reads 质控和转录组组装属于上游步骤。搜索范围不限制为已知植物病毒，也可能检出伴生生物相关病毒。只有组装也能发现候选，但缺少合格回贴证据时不能获得 A 级。
+本流程输出**候选序列与复核优先级**，不能直接确诊感染或确定物种。既可输入已有组装（`--query`），也可省略 `--query` 直接输入成对双端 reads（`--reads1`/`--reads2`）运行内置从头组装。搜索范围不限制为已知植物病毒，也可能检出伴生生物相关病毒。仅输入已有组装也能发现候选，但缺少合格回贴证据时不能获得 A 级。
 
 ## 流程图
 
@@ -22,9 +22,9 @@
 python3 -m pip install -r requirements.txt
 ```
 
-目前 Python 依赖为 `biopython>=1.85`。新发现流程需要 BLASTN、DIAMOND、HMMER 的 `hmmsearch`；回贴还需要 BWA 和 samtools（支持 `depth -s`）；可选基因树分析需要 MAFFT 和 IQ-TREE。绘图不依赖 LibreOffice：图形为自包含 HTML（内嵌 SVG），PDF 由公共渲染层（`legacy/render_common.py`）原生输出矢量 PDF，无需外部转换器。
+目前 Python 依赖为 `biopython>=1.85`。新发现流程需要 BLASTN、DIAMOND、HMMER 的 `hmmsearch`；回贴还需要 BWA 和 samtools（支持 `depth -s`）；内置从头组装（省略 `--query` 时）需要 `spades.py`，并按所选参数依赖 `fastp`（默认质控）、`bbduk.sh` 或 `sortmerna`（去 rRNA）、`bbnorm.sh`（仅用于组装的深度均一化）以及 `mmseqs` 或 `cd-hit-est`（去冗余）；可选基因树分析需要 MAFFT 和 IQ-TREE。绘图不依赖 LibreOffice：图形为自包含 HTML（内嵌 SVG），PDF 由公共渲染层（`legacy/render_common.py`）原生输出矢量 PDF，无需外部转换器。
 
-增强内核仍保留开发主机默认工具路径。换机器时需指定实际安装位置，例如：
+增强发现内核保留开发主机默认工具路径，而组装模块会依次检查 `*_BIN` 环境变量、`PATH` 与备用路径。换机器时需指定发现阶段工具的绝对安装路径（组装工具也可用环境变量覆盖），例如：
 
 ```bash
 export PYTHON_BIN=/absolute/path/to/env/bin/python
@@ -33,13 +33,22 @@ export DIAMOND_BIN=/absolute/path/to/diamond
 export HMMSEARCH_BIN=/absolute/path/to/hmmsearch
 export BWA_BIN=/absolute/path/to/bwa
 export SAMTOOLS_BIN=/absolute/path/to/samtools
+# 内置从头组装的可选路径覆盖（默认也可自动从 PATH 查找）：
+export FASTP_BIN=/absolute/path/to/fastp
+export BBDUK_BIN=/absolute/path/to/bbduk.sh
+export SORTMERNA_BIN=/absolute/path/to/sortmerna
+export BBNORM_BIN=/absolute/path/to/bbnorm.sh
+export SPADES_BIN=/absolute/path/to/spades.py
+export MMSEQS_BIN=/absolute/path/to/mmseqs
+export CDHIT_BIN=/absolute/path/to/cd-hit-est
 ```
 
-这些均为占位路径。发现阶段按文件路径检查可执行权限，因此仅写 `diamond` 等命令名不足以通过检查。`PYTHON_BIN` 决定入口解释器。仅处理已有结果时不会调用发现阶段工具。
+这些均为占位路径。发现阶段按文件路径检查可执行权限，因此仅写 `diamond` 等命令名不足以通过检查。`PYTHON_BIN` 决定入口解释器。仅处理已有结果时不会调用组装或发现阶段工具。
 
 | 输入资源 | 参数 | 用途 |
 |---|---|---|
-| 完整组装 FASTA | `--query` | 每条序列 ID 唯一，不应只输入预筛候选 |
+| 完整组装 FASTA | `--query` | 可选：已有组装（序列 ID 唯一）；若省略并配合 `--reads1`/`--reads2` 则自动执行内置从头组装 |
+| rRNA 参考 FASTA | `--rrna-db` | 可选：无宿主参考基因组时的 rRNA 库（如 SILVA SSU+LSU FASTA），供 BBDuk 或 SortMeRNA 去 rRNA |
 | 病毒核酸 BLAST 库前缀 | `--nt-db` | 核酸同源搜索，传数据库前缀而非索引文件 |
 | 病毒蛋白 DIAMOND 库 | `--viral-db` | 翻译同源搜索 |
 | 竞争蛋白 DIAMOND 库 | `--competitive-db` | 包含病毒与细胞来源蛋白 |
@@ -49,7 +58,7 @@ export SAMTOOLS_BIN=/absolute/path/to/samtools
 | 病毒核酸 FASTA | `--nt-fasta` | 后处理参考描述，需普通文本 FASTA |
 | 病毒蛋白 FASTA | `--protein-fasta` | 后处理描述和蛋白绘图，需普通文本 FASTA |
 | ICTV VMR 工作簿 | `--vmr` | 参考病毒的基因组与宿主注释 |
-| 成对原始或清洁 reads | `--reads1`, `--reads2` | 可选完整组装回贴 |
+| 成对原始或清洁 reads | `--reads1`, `--reads2` | 内置组装模式必填；已有 `--query` 模式下可选用于完整组装回贴 |
 
 运行前用相应工具建立 BLAST/DIAMOND 库，确保数据库和来源 FASTA 的版本及完整 subject ID 一致。仓库不附带大型序列库、Pfam、reads、组装和样本结果。
 
@@ -86,7 +95,35 @@ cd plant-virus-screen
 
 下面 `/path/to/...` 都需替换为实际路径。输出目录必须尚不存在；先按前述说明配置工具路径。
 
-### 新组装加双端 reads
+### 从原始双端 reads 端到端运行（内置从头组装）
+
+省略 `--query` 并传入 `--reads1`/`--reads2`，即可一站式完成无参考基因组植物病叶的预处理（`fastp` → 可选 `BBDuk`/`SortMeRNA` 去 rRNA → 可选仅用于组装的 `BBNorm` 均一化）、`rnaviralSPAdes` + `rnaSPAdes` 双模式互补组装、去冗余、病毒发现与报告输出：
+
+```bash
+bash screen_virus_res.sh \
+  --reads1 /path/to/raw_R1.fastq.gz \
+  --reads2 /path/to/raw_R2.fastq.gz \
+  --rrna-filter bbduk \
+  --rrna-db /path/to/silva_rRNA.fasta \
+  --normalize \
+  --assembler dual \
+  --dedup-tool mmseqs \
+  --memory-gb 64 \
+  --nt-db /path/to/viral_nt_db \
+  --viral-db /path/to/viral_protein.dmnd \
+  --competitive-db /path/to/competitive.dmnd \
+  --competitive-fasta /path/to/competitive.fasta.gz \
+  --taxonomy-map /path/to/competitive_taxonomy.tsv \
+  --pfam /path/to/Pfam-A.hmm \
+  --vmr data/VMR_MSL41.v1.20260320.xlsx \
+  --nt-fasta /path/to/viral_nt.fasta \
+  --protein-fasta /path/to/viral_protein.fasta \
+  --threads 8 --plots supported --out sample_virus_res
+```
+
+启用 `--normalize` 时，`BBNorm` 仅对输入组装器的 reads 做 k-mer 深度均一化，下游 BWA 回贴自动使用未均一化的 clean/non-rRNA reads（`mapping_reads1`/`mapping_reads2`），保证深度与覆盖度估计无偏。在命令末尾加 `--preflight` 可同时预检查组装与发现两阶段的工具与输入。也可单独调用 `"${PYTHON_BIN:-python3}" enhanced_v1/assemble.py --help` 仅执行组装模块。
+
+### 已有组装加双端 reads
 
 ```bash
 bash screen_virus_res.sh \
@@ -125,6 +162,16 @@ bash screen_virus_res.sh \
 该方式只做注释、分级、汇总和绘图，不修改原结果。不能同时传入 `--query`、`--threads`、`--no-mapping` 等发现阶段参数。来源目录的 manifest 必须为 `completed`，完整文件要求见后文。
 
 ## 3. 逐步方法说明
+
+### 步骤 0：可选内置从头组装（省略 `--query` 时执行）
+
+当省略 `--query` 且提供 `--reads1`/`--reads2` 时，`unified_pipeline.py` 会先调用 `enhanced_v1/assemble.py` 在 `assembly/` 中完成预处理与组装：
+
+1. **reads 质控（`fastp`）**：切除低质量末端并过滤过短序列（默认 `-q 20 -l 75 -5 -3`，线程上限 16；若输入已是 clean reads 可加 `--skip-qc`）。
+2. **可选无参考去 rRNA（`--rrna-filter`）**：针对无参考基因组的植物样本，基于提供的 rRNA FASTA（`--rrna-db`，如 SILVA SSU+LSU）使用 **BBDuk**（`--rrna-filter bbduk`；若仅提供 `--rrna-db` 将自动选择 `bbduk`）或 **SortMeRNA**（`--rrna-filter sortmerna`）去除核糖体 RNA。未均一化的 clean/non-rRNA 双端序列会记录为 `mapping_reads1`/`mapping_reads2` 供后续 BWA 回贴使用。
+3. **可选仅用于组装的深度均一化（`--normalize`）**：调用 **BBNorm**（默认 `target=100, min=2`）将超高丰度病毒（如 >100,000× 烟草花叶病毒）压平至适中深度，防止 de Bruijn 组装图碎片化或爆出大量冗余异构体，同时不改变下游回贴定量。
+4. **从头组装（`--assembler`）**：支持 `dual`（默认：`spades.py --rnaviral` 与 `spades.py --rna` 双模式互补运行）、仅 `rnaviral` 或仅 `rnaspades`。`rnaSPAdes` 默认采用 `hard_filtered_transcripts.fasta`（`--rnaspades-output hard_filtered`），兼顾长病毒基因组召回并压低剪接异构体噪声。
+5. **过滤与去冗余**：过滤短于 `--min-contig-len`（默认 300 bp）的 contig，按来源添加前缀（`rnaviral_` / `spades_`），可选按 `rnaSPAdes` 图分量 `_g<N>_` 仅保留最长异构体（`--collapse-spades-isoforms`，默认关闭以防误合并同属近缘混染病毒），随后使用 **MMseqs2 `linclust`**（`--dedup-tool mmseqs`，默认 `--dedup-id 0.98 --dedup-cov 0.85`、`--cov-mode 1`）或 **CD-HIT-EST**（`--dedup-tool cdhit`）去冗余。各阶段统计写入 `assembly/assembly_summary.tsv` 与 `assembly/assembly_manifest.json`。
 
 ### 步骤 1：输入检查与运行记录
 
@@ -195,17 +242,17 @@ HMMER 序列和结构域报告阈值为 `1e-3`；最终结构域要求独立 E-v
 
 复制**完整组装**建立 BWA 索引，使用 BWA-MEM 回贴双端 reads。samtools 排序、索引、执行 `quickcheck` 和 `flagstat`，再统计候选区域深度。完整组装使非候选同源转录本参与竞争，但不等同于宿主参考基因组分析。
 
-新运行使用 `samtools depth -s` 抑制重叠双端 reads 的重复计数。分别统计所有接受的比对（`-Q 0`）及 MAPQ≥20（`-Q 20`）。指标包括平均深度、深度≥1 的覆盖广度、深度≥5 的覆盖广度，分母均为完整 contig 长度。A 级仅使用 MAPQ≥20 的 1× 广度和平均深度。程序不会自动解决重复分子、污染、链支持和局部覆盖断裂问题。没有候选或指定 `--no-mapping` 时跳过回贴。
+新运行使用 `samtools depth -s` 抑制重叠双端 reads 的重复计数。分别统计所有接受的比对（`-Q 0`）及 MAPQ≥20（`-Q 20`）。指标包括平均深度、深度≥1 的覆盖广度、深度≥5 的覆盖广度，分母均为完整 contig 长度。A 级仅使用 MAPQ≥20 的 1× 广度和平均深度。当某候选在 MAPQ≥0 下达到阈值但在 MAPQ≥20 下出现明显塌陷（广度下降 ≥0.20 或深度下降 ≥5×）时，报告会在 `mapping_flag` 中标注 `multimap_collapse (Q0_b1x=..., Q0_depth=...)`，便于人工迅速区分“冗余异构体引起的多重比对分流”与“真实低覆盖”。程序不会自动解决重复分子、污染、链支持和局部覆盖断裂问题。没有候选或指定 `--no-mapping` 时跳过回贴。
 
 ### 步骤 8：参考标签与 ICTV 注释
 
-后处理选择通过阈值且 bit score 最高的核酸/蛋白命中，从参考 FASTA 提取描述，沿用传统规则推断参考相关名称及片段/蛋白描述。无法命名的候选附带各自 contig ID，避免被误合并为同一种病毒。`putative_segment_or_protein` 现在按实际存在的证据标注：仅核酸命中与仅 RdRp 结构域命中不再被写成蛋白支持候选。新增 `nt_reference_name`、`protein_reference_name`、`reference_name_concordance` 和 `putative_virus_scope` 字段记录核酸与蛋白参考名称是否一致；不一致只是复核提示，不是分类结论，也不会剔除候选。
+后处理选择通过阈值且 bit score 最高的核酸/蛋白命中，从参考 FASTA 提取描述，沿用传统规则推断参考相关名称及片段/蛋白描述。无法命名的候选附带各自 contig ID，避免被误合并为同一种病毒。`putative_segment_or_protein` 现在按实际存在的证据标注：仅核酸命中与仅 RdRp 结构域命中不再被写成蛋白支持候选。`reference_name_concordance` 记录清洗后的核酸与蛋白参考名称是否一致；不一致只是复核提示，不是分类结论，也不会剔除候选。
 
 VMR 注释按 accession、标准化名称及属/物种/分类词回退映射补充参考病毒科（`virus_family`）、属（`virus_genus`）、基因组组成（`genome_composition`）和参考宿主来源（`host_source`）。accession 映射仅从最佳核酸命中中提取完整的 INSDC/RefSeq 核酸 accession，并保留稳定顺序；不会从 UniProt ID、蛋白描述或推断名称中截取数字片段。命中描述还会保守地去除 `, complete genome`、`, complete cds`、`isolate X`、`strain X`、`segment N`、`(strain X)` 等修饰语还原为裸病毒名称；原始描述优先，清洗后的名称只有在 VMR 中解析出唯一值时才采用。映射可能缺失或歧义，不能直接当作确定的 ICTV 物种归属；`host_source` 仅描述参考病毒，不证明当前植物感染。表级与流程级免责声明统一记录在 `validation.json` 与 `REPORT.md`，不再作为恒定列重复出现在每行候选中。
 
 ### 步骤 9：统一分级与病毒相关汇总
 
-按下表评定 `evidence_grade` 并记录独立的 `discovery_priority`。全部保留候选（含冲突）保存在 `annotated_candidates.tsv` 中，采用精简的 23 列结构（含 `nt_pident`、`nt_align_len`、`protein_pident`、`protein_align_len`、`rdrp_hmm`、`mapq20_breadth_5x`、`virus_family`、`virus_genus`），并按 `A_supported` → `B_supported`/新病毒复核 → `C_provisional` → `D_conflicting` 及长度/平均深度降序排列；同时单独输出仅含 A/B 级及新病毒复核候选的 `priority_candidates.tsv` 供专家快速查阅。汇总按推断参考相关名称分组，保留 contig ID 和等级计数。一个病毒或片段可以有多个 contig，因此**分组数不是已确认的病毒物种数**。当前不自动合并组装、重建完整基因组或执行正式物种划分。
+按下表评定 `evidence_grade` 并记录独立的 `discovery_priority`。全部保留候选（含冲突）保存在 `annotated_candidates.tsv` 中，采用精简的 24 列结构（含 `nt_pident`、`nt_align_len`、`protein_pident`、`protein_align_len`、`rdrp_hmm`、`mapq20_breadth_5x`、`mapping_flag`、`virus_family`、`virus_genus`），并按 `A_supported` → `B_supported`/新病毒复核 → `C_provisional` → `D_conflicting` 及长度/平均深度降序排列；同时单独输出仅含 A/B 级及新病毒复核候选的 `priority_candidates.tsv` 供专家快速查阅。汇总按推断参考相关名称分组，保留 contig ID 和等级计数。一个病毒或片段可以有多个 contig，因此**分组数不是已确认的病毒物种数**。当前不自动合并组装、重建完整基因组或执行正式物种划分。
 
 ### 步骤 10：绘图与一致性验证
 
@@ -237,9 +284,9 @@ A–D 分级继续保留。独立字段 `discovery_priority` 按以下顺序判�
 | `novelty_review_pending_mapping` | 同样满足白名单 RdRp 条件，但覆盖未达到阈值或缺少覆盖表 |
 | `homology_review` | 其余候选，包括旧运行的结构域证据 |
 
-进入新病毒复核不要求 nt 命中。竞争为 `no_hit` 或 `unclassified` 也可能进入该队列，来源不确定性仍未解决。存在 nt 命中的候选也可标为 `novelty_review_high`；此字段不是序列新颖度测量，应结合 `discovery_priority_reason`、等级和区间证据复核。兼容分级不会把 `mixed`/`ambiguous` 自动设为 D，须用 `review_conflict` 找到这些候选。
+进入新病毒复核不要求 nt 命中。竞争为 `no_hit` 或 `unclassified` 也可能进入该队列，来源不确定性仍未解决。存在 nt 命中的候选也可标为 `novelty_review_high`；此字段不是序列新颖度测量，应结合 `discovery_priority`、`mapping_flag`、`rdrp_hmm`、等级和区间证据（`discovery/competitive_regions.tsv`）复核。兼容分级不会把 `mixed`/`ambiguous` 自动设为 D，须用 `review_conflict` 找到这些候选。
 
-报告当前固定写入 `novelty_status=not_assessed_requires_reference_comparison_and_phylogeny` 和 `assembly_validation_status=not_assessed`。独立后续分析不会自动回写这些字段或提升分级。
+`report/validation.json` 在全局 `disclaimers` 中统一记录 `novelty_status=not_assessed_requires_reference_comparison_and_phylogeny` 与 `assembly_validation_status=not_assessed`。独立后续分析不会自动回写这些声明或提升分级。
 
 ## 拼接诊断与系统发育分析
 
@@ -292,10 +339,22 @@ export IQTREE_BIN=/absolute/path/to/iqtree3
 | `--mapping-breadth` | 0.8，范围 0–1 |
 | `--mapping-depth` | 5.0，非负 |
 
+| 内置组装参数（省略 `--query` 时可用） | 默认值/作用 |
+|---|---|
+| `--memory-gb`, `--bbtools-memory-gb` | SPAdes 默认 `64` GB；BBTools（`BBDuk`/`BBNorm`）默认取 `min(memory-gb, 31)` GB 以避免 JVM 预分配过高 |
+| `--skip-qc`, `--qc-min-qual`, `--qc-min-len` | 默认运行 `fastp`（`-q 20 -l 75`）；已质控 reads 可加 `--skip-qc` |
+| `--rrna-filter`, `--rrna-db`, `--rrna-k`, `--rrna-hdist` | 默认 `none`（仅提供 `--rrna-db` 时自动启用 `bbduk`）；可选 `none`、`bbduk`、`sortmerna`；BBDuk 默认 `k=31, qhdist=0`（可传 `--rrna-hdist 1` 提高灵敏度） |
+| `--normalize`, `--norm-target`, `--norm-min` | 默认关闭；开启后运行仅用于组装的 BBNorm（`target=100, min=2`），回贴仍用未均一化 reads |
+| `--assembler`, `--rnaspades-output` | 默认 `dual`（`rnaviralSPAdes` + `rnaSPAdes`）；可选 `dual`、`rnaviral`、`rnaspades`；`rnaSPAdes` 默认取 `hard_filtered` |
+| `--min-contig-len`, `--collapse-spades-isoforms` | 默认 `300` bp 长度阈值；可选折叠 `rnaSPAdes` `_g<N>_` 图分量异构体（默认关闭） |
+| `--dedup-tool`, `--dedup-id`, `--dedup-cov` | 默认 `mmseqs`（可选 `mmseqs`、`cdhit`、`none`）；默认一致性 `0.98`、短序列覆盖度 `0.85` |
+| `--keep-intermediates` | 默认关闭；开启后保留 SortMeRNA/MMseqs2 临时目录及过滤掉的 rRNA/unpaired FASTQ |
+
 新发现参数转交增强内核：`--query`、`--reads1`、`--reads2`、`--threads`（默认 8）、`--nt-db`、`--viral-db`、`--competitive-db`、`--competitive-fasta`、`--taxonomy-map`、`--pfam`、`--no-mapping`、`--preflight` 及成对 `--blastn`/`--blastx`（见复用说明）。新机器上显式提供数据库路径。兼容参数 `--enhanced` 可以省略；尚未实现 `--profile full` 或 `--config`。
 
 ```bash
 bash screen_virus_res.sh --help
+"${PYTHON_BIN:-python3}" enhanced_v1/assemble.py --help
 "${PYTHON_BIN:-python3}" enhanced_v1/pipeline.py --help
 ```
 
@@ -304,6 +363,13 @@ bash screen_virus_res.sh --help
 ```text
 sample_virus_res/
 ├── run_manifest.json
+├── assembly/                      # 仅内置组装模式（省略 --query 时）
+│   ├── assembly_manifest.json / assembly_summary.tsv / commands.log
+│   ├── fastp.json / fastp.html / clean_{1,2}.fq.gz
+│   ├── rrna_stats.txt / non_rrna_{1,2}.fq.gz      # 启用去 rRNA 时
+│   ├── bbnorm_kmer_hist.txt / norm_{1,2}.fq.gz    # 启用 --normalize 时
+│   ├── rnaviral_spades/ / rna_spades/
+│   └── merged_representatives.fasta
 ├── discovery/                     # 仅新发现模式
 │   ├── manifest.json / commands.log
 │   ├── blastn.tsv / blastx.tsv
@@ -346,7 +412,7 @@ bash -n screen_virus_res.sh
 "${PYTHON_BIN:-python3}" -m unittest discover -v
 ```
 
-截至 2026-12-02：59 项单元测试全部通过（含 `test_grading.py`、`test_evidence_policy.py`、`test_summary_layout.py`、`test_alignment_plots_layout.py`），重绘的 `nt_plots/` 与 `protein_plots/` 原生矢量 PDF 及 `docs/workflow_figure.svg`/`.pdf` 均通过 `nature-figure` 字号（>=5 pt）与零碰撞检测。候选基因树需针对具体标记人工整理同源序列集合后构建。
+截至 2026-12-11：69 项单元测试全部通过（含 `test_assembly.py`、`test_grading.py`、`test_evidence_policy.py`、`test_summary_layout.py`、`test_alignment_plots_layout.py`），重绘的 `nt_plots/` 与 `protein_plots/` 原生矢量 PDF 及 `docs/workflow_figure.svg`/`.pdf` 均通过 `nature-figure` 字号（>=5 pt）与零碰撞检测。候选基因树需针对具体标记人工整理同源序列集合后构建。
 
 研究中应额外保存组装/reads 来源、建库方式、软件版本和数据库版本。manifest 已记录命令参数及部分哈希，但尚未完整记录所有工具版本和全部发现数据库哈希；已有结果模式也不全面核验各参考资源的科学等价性。
 

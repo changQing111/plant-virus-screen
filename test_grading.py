@@ -374,5 +374,63 @@ class ReportSchemaAndTaxonomyTests(unittest.TestCase):
    fig,meta=composition_figs.build_figure(ann)
    self.assertIn('A/B/C candidates: 2',meta)
 
+ def test_mapping_flag_detects_multimap_collapse(self):
+  import json
+  with tempfile.TemporaryDirectory() as tmp:
+   tmp=Path(tmp);src=tmp/'disc';out=tmp/'rep';src.mkdir()
+   (src/'manifest.json').write_text(json.dumps({'status':'completed','hmm_policy':'curated_core_v1','competition_method':'regional_v1','evidence_policy_version':'1.0.0'}),encoding='utf-8')
+   nt_rows=[
+    ['q_ok','NC_001367.1','6000','6395','99.0','5000','80','80','80','5','0','1','5000','1','5000','0.0','8000'],
+    ['q_mm','NC_001367.1','6000','6395','99.0','5000','80','80','80','5','0','1','5000','1','5000','0.0','8000'],
+    ['q_low','NC_001367.1','2000','6395','95.0','1500','75','75','75','5','0','1','1500','1','1500','0.0','2000'],
+   ]
+   aa_rows=[
+    ['q_ok','P_TMV','6000','1600','99.0','1000','50','0','0','1','3000','1','1000','0.0','2000'],
+    ['q_mm','P_TMV','6000','1600','99.0','1000','50','0','0','1','3000','1','1000','0.0','2000'],
+    ['q_low','P_TMV','2000','1600','95.0','500','50','0','0','1','1500','1','500','0.0','900'],
+   ]
+   (src/'blastn.tsv').write_text('\n'.join('\t'.join(r) for r in nt_rows)+'\n',encoding='utf-8')
+   (src/'blastx.tsv').write_text('\n'.join('\t'.join(r) for r in aa_rows)+'\n',encoding='utf-8')
+   def wt(path,fields,rows):
+    with Path(path).open('w',encoding='utf-8',newline='') as h:
+     w=csv.DictWriter(h,fieldnames=fields,delimiter='\t');w.writeheader();w.writerows(rows)
+   wt(src/'domain_evidence.tsv',['query_id','orf_id','model','accession','i_evalue','hmm_coverage','aa_start','aa_end'],[])
+   wt(src/'competitive_annotated.tsv',['query_id','subject_id','bitscore','evalue','qstart','qend','classification','annotation','taxid','lineage','scientific_name','mapping_status','taxonomy_source'],[
+    {'query_id':q,'subject_id':'V1','bitscore':'1500','evalue':'0','qstart':'1','qend':'1500','classification':'viral','annotation':'','taxid':'2','lineage':'Viruses','scientific_name':'TMV','mapping_status':'matched','taxonomy_source':'t'}
+    for q in ('q_ok','q_mm','q_low')
+   ])
+   fc_fields=['query_id','length','retained','evidence','competitive_best_class','mapping_status','host_status','interpretation']
+   fc_rows=[
+    {'query_id':'q_ok','length':'6000','retained':'1','evidence':'nt;protein','competitive_best_class':'viral','mapping_status':'completed','host_status':'undetermined','interpretation':'candidate_requires_validation'},
+    {'query_id':'q_mm','length':'6000','retained':'1','evidence':'nt;protein','competitive_best_class':'viral','mapping_status':'completed','host_status':'undetermined','interpretation':'candidate_requires_validation'},
+    {'query_id':'q_low','length':'2000','retained':'1','evidence':'nt;protein','competitive_best_class':'viral','mapping_status':'completed','host_status':'undetermined','interpretation':'candidate_requires_validation'},
+   ]
+   wt(src/'final_candidates.tsv',fc_fields,fc_rows)
+   wt(src/'all_contigs_audit.tsv',fc_fields,fc_rows)
+   wt(src/'coverage_mapq20.tsv',['query_id','length','mean_depth','breadth_1x','breadth_5x'],[
+    {'query_id':'q_ok','length':'6000','mean_depth':'500.0','breadth_1x':'0.99','breadth_5x':'0.98'},
+    {'query_id':'q_mm','length':'6000','mean_depth':'10.9','breadth_1x':'0.275','breadth_5x':'0.15'},
+    {'query_id':'q_low','length':'2000','mean_depth':'2.0','breadth_1x':'0.40','breadth_5x':'0.10'},
+   ])
+   wt(src/'coverage_all.tsv',['query_id','length','mean_depth','breadth_1x','breadth_5x'],[
+    {'query_id':'q_ok','length':'6000','mean_depth':'510.0','breadth_1x':'0.99','breadth_5x':'0.98'},
+    {'query_id':'q_mm','length':'6000','mean_depth':'78156.0','breadth_1x':'0.996','breadth_5x':'0.995'},
+    {'query_id':'q_low','length':'2000','mean_depth':'2.5','breadth_1x':'0.45','breadth_5x':'0.10'},
+   ])
+   ntf=tmp/'nt.fa';ntf.write_text('>NC_001367.1 Tobacco mosaic virus, complete genome\nATGC\n',encoding='utf-8')
+   aaf=tmp/'aa.fa';aaf.write_text('>P_TMV Replicase OS=Tobacco mosaic virus OX=1\nM\n',encoding='utf-8')
+   vmr=tmp/'vmr.xlsx';vmr.write_bytes(b'dummy')
+   maps=({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+   with mock.patch.object(legacy,'load_vmr_genome_maps',return_value=maps):
+    build(src,out,vmr,ntf,aaf,'none',False,0.8,5.0)
+   with (out/'annotated_candidates.tsv').open(encoding='utf-8') as h:
+    by_id={r['contig_id']:r for r in csv.DictReader(h,delimiter='\t')}
+   self.assertEqual(by_id['q_ok']['evidence_grade'],'A_supported')
+   self.assertEqual(by_id['q_ok']['mapping_flag'],'')
+   self.assertEqual(by_id['q_mm']['evidence_grade'],'B_supported')
+   self.assertEqual(by_id['q_mm']['mapping_flag'],'multimap_collapse (Q0_b1x=0.996, Q0_depth=78156.0)')
+   self.assertEqual(by_id['q_low']['evidence_grade'],'B_supported')
+   self.assertEqual(by_id['q_low']['mapping_flag'],'')
+
 
 if __name__=='__main__':unittest.main()

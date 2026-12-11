@@ -4,20 +4,25 @@
 
 Editable vector files: [workflow_figure.svg](workflow_figure.svg) · [workflow_figure.pdf](workflow_figure.pdf).
 
-Read cleaning, transcriptome assembly and representative clustering occur upstream.
-Arrows show data dependencies, not concurrent execution. All candidates remain
-retained, including source conflicts.
+Read cleaning, optional host-reference-free rRNA depletion (`BBDuk`/`SortMeRNA`),
+optional assembly-only depth normalization (`BBNorm`), complementary SPAdes assembly
+(`--rnaviral` / `--rna`) and high-identity deduplication (`MMseqs2`/`CD-HIT-EST`)
+can now be run either upstream or directly via `screen_virus_res.sh` (by omitting
+`--query` and supplying `--reads1`/`--reads2`). Arrows show data dependencies, not
+concurrent execution. All candidates remain retained, including source conflicts.
 
 ```mermaid
 flowchart TD
-    A["Full assembly + optional paired reads"]
+    S["Optional integrated assembly: fastp -> rRNA filter -> BBNorm -> SPAdes -> dedup"]
+    A["Full assembly + optional un-normalized paired reads"]
     B["Candidate union: BLASTN / DIAMOND / curated RdRp HMM"]
     C["Regional competition + optional full-assembly read mapping"]
-    D["VMR annotation + A-D grades + discovery priority"]
+    D["VMR annotation + A-D grades + discovery priority + mapping_flag"]
     E["Validated report + plots"]
     R["Completed existing results: preserve source policy"]
     F["Optional assembly diagnostics: mapping BAM"]
     G["Optional gene tree: curated homologs + MAFFT + IQ-TREE"]
+    S -.-> A
     A --> B --> C --> D --> E
     R -.-> D
     C -.-> F

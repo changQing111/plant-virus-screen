@@ -21,6 +21,7 @@ REPORT_FIELDS=[
  'mapq20_breadth_1x',
  'mapq20_breadth_5x',
  'mapq20_mean_depth',
+ 'mapping_flag',
  'putative_virus',
  'virus_family',
  'virus_genus',
@@ -160,7 +161,7 @@ def validate_discovery_semantics(src,rows,audit):
  return best,{'search_evidence_queries':len(search_evidence_queries),'candidate_evidence_queries':len(expected_ids),'domain_rows':len(domain_rows),'competitive_rows':len(competitive_rows),'evidence_consistent':True,'competition_consistent':True}
 
 def build(src,out,vmr,ntf,aaf,plots,pdf,breadth,depth):
- src=Path(src);out.mkdir(parents=True,exist_ok=False)
+ src=Path(src);out=Path(out);out.mkdir(parents=True,exist_ok=False)
  required=['final_candidates.tsv','all_contigs_audit.tsv','blastn.tsv','blastx.tsv','competitive_annotated.tsv','domain_evidence.tsv','manifest.json']
  for n in required:
   if not (src/n).is_file():raise ValueError('Missing '+n)
@@ -183,6 +184,9 @@ def build(src,out,vmr,ntf,aaf,plots,pdf,breadth,depth):
  if (src/'coverage_mapq20.tsv').exists():
   coverage={r['query_id']:r for r in read(src/'coverage_mapq20.tsv')}
   if set(coverage)!=idset:raise ValueError('Coverage/candidate mismatch')
+ coverage_all={}
+ if (src/'coverage_all.tsv').exists():
+  coverage_all={r['query_id']:r for r in read(src/'coverage_all.tsv')}
  rdrp_hmm_by_q=_format_rdrp_hmm(read(src/'domain_evidence.tsv'))
  annotated=[]
  for r in rows:
@@ -211,6 +215,14 @@ def build(src,out,vmr,ntf,aaf,plots,pdf,breadth,depth):
   x['mapq20_breadth_1x']=_fmt_float(c.get('breadth_1x',''),4)
   x['mapq20_breadth_5x']=_fmt_float(c.get('breadth_5x',''),4)
   x['mapq20_mean_depth']=_fmt_float(c.get('mean_depth',''),2)
+  c0=coverage_all.get(q,{})
+  flag=''
+  if c and c0 and not ok:
+   b0=float(c0['breadth_1x']);d0=float(c0['mean_depth'])
+   b20=float(c['breadth_1x']);d20=float(c['mean_depth'])
+   if b0>=breadth and d0>=depth and (b0-b20>=0.20 or (d20>0 and d0/d20>=5.0) or (d20==0 and d0>=depth)):
+    flag='multimap_collapse (Q0_b1x=%.3f, Q0_depth=%.1f)'%(b0,d0)
+  x['mapping_flag']=flag
   x['discovery_priority'],x['discovery_priority_reason']=discovery_priority(r['evidence'],r['competitive_best_class'],ok,manifest.get('hmm_policy')=='curated_core_v1')
   x['priority']='primary' if x['evidence_grade'].startswith(('A_','B_')) else 'secondary'
   annotated.append(x)
@@ -252,5 +264,5 @@ def build(src,out,vmr,ntf,aaf,plots,pdf,breadth,depth):
  assert sum(g['contig_count'] for g in groups)==len(ids)
  validation={'status':'passed','input_candidates':len(ids),'output_candidates':len(check),'priority_candidates':len(priority_rows),'grade_counts':counts,'plot_candidates':len(selected),'html_figures':len(figures),'pdf_figures':len(pdfs),'report_fields':REPORT_FIELDS,'input_sha256':{n:sha(src/n) for n in required},'vmr_sha256':sha(vmr),'thresholds':{'mapq20_breadth_1x':breadth,'mapq20_mean_depth':depth},'semantic_checks':semantic_checks,'grading_version':'0.3.0-separate-discovery-priority','discovery_policy':manifest.get('evidence_policy_version','legacy'),'disclaimers':{'interpretation':'candidate_requires_validation','host_status':'undetermined','novelty_status':'not_assessed_requires_reference_comparison_and_phylogeny','assembly_validation_status':'not_assessed','classification_scope':'reference_similarity_not_species_confirmation','vmr_annotation_scope':'accession_name_species_or_genus_mapping;reference_taxonomy_and_host_only'}}
  (out/'validation.json').write_text(json.dumps(validation,indent=2),encoding='utf-8')
- (out/'REPORT.md').write_text('# 病毒候选证据报告\n\n总候选数：'+str(len(ids))+'（全部保留在 `annotated_candidates.tsv`，按分级、新病毒复核优先级及长度降序排列）。重点复核候选（A/B 级及新病毒复核队列）共 '+str(len(priority_rows))+' 条，已单独汇总至 `priority_candidates.tsv` 便于快速查阅。\n\n分级计数：'+json.dumps(counts)+'\n\nA：多类证据且包含核酸命中、病毒竞争最佳命中、回贴达到阈值；B：多类证据但缺少核酸命中或验证不完整；C：单类或未解决证据；D：细胞来源竞争冲突。分级是启发式复核优先级，不是感染、物种或新病毒确认。\n\n报告汇总图（分级分布、分组构成、覆盖总览）见 report_summary.html；A/B/C 候选分类组成图（宿主来源、基因组组成、植物病毒状态）见 composition_summary.html。图形摘要索引见 index.html（参考比对图与候选覆盖深度图）；PDF 为矢量导出，缩放不失真。覆盖图在有回贴深度数据，或报告表明确记录零深度时生成；后者显示全零曲线并在覆盖图清单标记 ok_zero_depth。\n\nICTV 科/属（`virus_family`、`virus_genus`）、基因组组成与宿主字段均源自参考病毒 VMR 映射，不代表当前样本的实际宿主或正式物种认定。汇总按推断参考相关名称分组，组数不是病毒物种数。新发现使用区域级竞争，旧结果保留原始判定。请结合 `discovery_priority`、`nt_pident`、`protein_pident`、`rdrp_hmm` 与来源 manifest 综合解读；新颖性、拼接质量、宿主和物种仍需独立验证。\n',encoding='utf-8')
+ (out/'REPORT.md').write_text('# 病毒候选证据报告\n\n总候选数：'+str(len(ids))+'（全部保留在 `annotated_candidates.tsv`，按分级、新病毒复核优先级及长度降序排列）。重点复核候选（A/B 级及新病毒复核队列）共 '+str(len(priority_rows))+' 条，已单独汇总至 `priority_candidates.tsv` 便于快速查阅。\n\n分级计数：'+json.dumps(counts)+'\n\nA：多类证据且包含核酸命中、病毒竞争最佳命中、回贴达到阈值；B：多类证据但缺少核酸命中或验证不完整；C：单类或未解决证据；D：细胞来源竞争冲突。分级是启发式复核优先级，不是感染、物种或新病毒确认。若某候选在全比对（MAPQ≥0）下达到阈值但在 MAPQ≥20 下显著塌陷，`mapping_flag` 将标注 `multimap_collapse (Q0_b1x=..., Q0_depth=...)`，提示可能存在高度相似异构体或冗余 contig 引起的多重比对分流。\n\n报告汇总图（分级分布、分组构成、覆盖总览）见 report_summary.html；A/B/C 候选分类组成图（宿主来源、基因组组成、植物病毒状态）见 composition_summary.html。图形摘要索引见 index.html（参考比对图与候选覆盖深度图）；PDF 为矢量导出，缩放不失真。覆盖图在有回贴深度数据，或报告表明确记录零深度时生成；后者显示全零曲线并在覆盖图清单标记 ok_zero_depth。\n\nICTV 科/属（`virus_family`、`virus_genus`）、基因组组成与宿主字段均源自参考病毒 VMR 映射，不代表当前样本的实际宿主或正式物种认定。汇总按推断参考相关名称分组，组数不是病毒物种数。新发现使用区域级竞争，旧结果保留原始判定。请结合 `discovery_priority`、`nt_pident`、`protein_pident`、`rdrp_hmm`、`mapping_flag` 与来源 manifest 综合解读；新颖性、拼接质量、宿主和物种仍需独立验证。\n',encoding='utf-8')
  return validation

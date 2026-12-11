@@ -54,6 +54,7 @@ def main():
  p.add_argument('--pfam',default='/data/changq/Document/Pfam_hmm_db/Pfam-A.hmm')
  p.add_argument('--no-mapping',action='store_true',help='Explicitly mark mapping not performed')
  p.add_argument('--preflight',action='store_true')
+ p.add_argument('--allow-missing-query',action='store_true',help=argparse.SUPPRESS)
  a=p.parse_args()
  taxonomy_provenance={}
  default_map=Path(__file__).resolve().parent/'taxonomy_data/swissprot_taxonomy.tsv'
@@ -77,7 +78,9 @@ def main():
   if a.no_mapping and k in ('bwa','samtools'):continue
   if a.blastn and k=='blastn':continue
   if not os.access(tools[k],os.X_OK):raise FileNotFoundError(tools[k])
- for f in [a.query,a.pfam,a.viral_db,a.competitive_db,a.competitive_fasta,a.reads1,a.reads2,a.blastn,a.blastx,a.taxonomy_map]:
+ check_files=[a.pfam,a.viral_db,a.competitive_db,a.competitive_fasta,a.reads1,a.reads2,a.blastn,a.blastx,a.taxonomy_map]
+ if not (a.preflight and a.allow_missing_query):check_files.insert(0,a.query)
+ for f in check_files:
   if f and not Path(f).is_file():raise FileNotFoundError(f)
  if not a.blastn and not list(Path(a.nt_db).parent.glob(Path(a.nt_db).name+'.n*')):raise FileNotFoundError(a.nt_db)
  if a.preflight:print(json.dumps({'status':'preflight_passed','tools':tools,'arguments':vars(a)},indent=2));return
