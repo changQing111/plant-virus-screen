@@ -1,216 +1,291 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="183mm" height="100.19mm" viewBox="0 0 518.74 284.00" font-family="Helvetica, Arial, sans-serif">
-  <rect id="bg" x="0" y="0" width="518.74" height="284.00" fill="#FFFFFF"/>
-  <defs>
-    <marker id="arrow-main" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="5.0" markerHeight="4.0" orient="auto">
-      <path d="M 0 0.6 L 7.5 3 L 0 5.4 z" fill="#1F2730"/>
-    </marker>
-    <marker id="arrow-dash" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="4.6" markerHeight="3.7" orient="auto">
-      <path d="M 0 0.6 L 7.5 3 L 0 5.4 z" fill="#5A6673"/>
-    </marker>
-    <marker id="arrow-rail" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="4.2" markerHeight="3.4" orient="auto">
-      <path d="M 0 0.8 L 7.2 3 L 0 5.2 z" fill="#6C7885"/>
-    </marker>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="183mm" height="141.11mm" viewBox="0 0 518.74 400.00" font-family="Helvetica, Arial, sans-serif">
+  <rect id="bg" x="0" y="0" width="518.74" height="400.00" fill="#FFFFFF"/>
+  <defs/>
+  <g id="c:stage0">
+    <rect x="12.00" y="6.00" width="501.74" height="74.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
+    <text x="18.00" y="16.00" font-family="Helvetica, Arial, sans-serif" font-size="6.15" font-weight="bold" fill="#34404D">0. Integrated de novo assembly (optional; omit --query)</text>
+  </g>
+  <g id="n:raw_reads">
+    <rect x="18.00" y="22.00" width="78.00" height="50.00" rx="3.0" fill="#FFFFFF" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="57.00" y="37.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Raw paired reads</text>
+    <text x="57.00" y="45.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">R1 / R2 FASTQ;</text>
+    <text x="57.00" y="53.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">opt. rRNA FASTA</text>
+    <text x="57.00" y="61.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">(--rrna-db)</text>
+  </g>
+  <g id="n:qc_rrna">
+    <rect x="109.00" y="22.00" width="95.00" height="50.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.1"/>
+    <text x="156.50" y="37.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">QC &amp; rRNA depletion</text>
+    <text x="156.50" y="45.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">fastp (Q20, ≥75 bp);</text>
+    <text x="156.50" y="53.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">BBDuk (qhdist 0/1) or</text>
+    <text x="156.50" y="61.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">SortMeRNA (opt.)</text>
+  </g>
+  <g id="n:bbnorm">
+    <rect x="217.00" y="22.00" width="95.00" height="50.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.1"/>
+    <text x="264.50" y="37.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Depth norm. (opt.)</text>
+    <text x="264.50" y="45.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">BBNorm (target 100,</text>
+    <text x="264.50" y="53.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">min 2); assembly only,</text>
+    <text x="264.50" y="61.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">unbiased mapping</text>
+  </g>
+  <g id="n:spades">
+    <rect x="325.00" y="22.00" width="95.00" height="50.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.1"/>
+    <text x="372.50" y="37.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">De novo assembly</text>
+    <text x="372.50" y="45.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">rnaviralSPAdes +</text>
+    <text x="372.50" y="53.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">rnaSPAdes (hard_filtered;</text>
+    <text x="372.50" y="61.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">dual or single mode)</text>
+  </g>
+  <g id="n:dedup">
+    <rect x="433.00" y="22.00" width="74.74" height="50.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.1"/>
+    <text x="470.37" y="37.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Filter &amp; dedup</text>
+    <text x="470.37" y="45.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">≥300 bp; MMseqs2</text>
+    <text x="470.37" y="53.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">(98%/85%) or</text>
+    <text x="470.37" y="61.80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">CD-HIT-EST</text>
+  </g>
+  <g id="e:s0-raw-qc">
+    <path d="M 96.00 47.00 L 105.55 47.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="108.50,47.00 104.40,48.80 104.40,45.20" fill="#5A6673"/>
+  </g>
+  <g id="e:s0-qc-norm">
+    <path d="M 204.00 47.00 L 213.55 47.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="216.50,47.00 212.40,48.80 212.40,45.20" fill="#5A6673"/>
+  </g>
+  <g id="e:s0-norm-spades">
+    <path d="M 312.00 47.00 L 321.55 47.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="324.50,47.00 320.40,48.80 320.40,45.20" fill="#5A6673"/>
+  </g>
+  <g id="e:s0-spades-dedup">
+    <path d="M 420.00 47.00 L 429.55 47.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="432.50,47.00 428.40,48.80 428.40,45.20" fill="#5A6673"/>
+  </g>
   <g id="c:inputs">
-    <rect x="9.00" y="18.00" width="84.00" height="146.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
-    <text x="15.00" y="28.00" font-family="Helvetica, Arial, sans-serif" font-size="6.2" font-weight="bold" fill="#34404D">External inputs</text>
+    <rect x="12.00" y="128.00" width="83.00" height="136.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
+    <text x="18.00" y="138.00" font-family="Helvetica, Arial, sans-serif" font-size="6.15" font-weight="bold" fill="#34404D">External inputs</text>
   </g>
   <g id="c:stage1">
-    <rect x="115.00" y="18.00" width="142.00" height="176.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
-    <text x="121.00" y="28.00" font-family="Helvetica, Arial, sans-serif" font-size="6.2" font-weight="bold" fill="#34404D">1. Discovery &amp; union</text>
+    <rect x="115.00" y="128.00" width="142.00" height="178.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
+    <text x="121.00" y="138.00" font-family="Helvetica, Arial, sans-serif" font-size="6.15" font-weight="bold" fill="#34404D">1. Discovery &amp; union</text>
   </g>
   <g id="c:stage2">
-    <rect x="278.00" y="18.00" width="110.00" height="176.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
-    <text x="284.00" y="28.00" font-family="Helvetica, Arial, sans-serif" font-size="6.2" font-weight="bold" fill="#34404D">2. Competition &amp; coverage</text>
+    <rect x="278.00" y="128.00" width="110.00" height="178.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
+    <text x="284.00" y="138.00" font-family="Helvetica, Arial, sans-serif" font-size="6.15" font-weight="bold" fill="#34404D">2. Competition &amp; coverage</text>
   </g>
   <g id="c:stage3">
-    <rect x="408.00" y="18.00" width="105.74" height="176.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
-    <text x="414.00" y="28.00" font-family="Helvetica, Arial, sans-serif" font-size="6.2" font-weight="bold" fill="#34404D">3. Annotation &amp; reporting</text>
-  </g>
-  <g id="n:assembly">
-    <rect x="13.00" y="33.00" width="76.00" height="28.00" rx="3.0" fill="#FFFFFF" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="51.00" y="40.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Full assembly FASTA</text>
-    <text x="51.00" y="49.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">Unique contig IDs;</text>
-    <text x="51.00" y="58.05" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">defines audit universe</text>
+    <rect x="408.00" y="128.00" width="105.74" height="178.00" rx="4.0" fill="none" stroke="#C2CBD4" stroke-width="0.70"/>
+    <text x="414.00" y="138.00" font-family="Helvetica, Arial, sans-serif" font-size="6.15" font-weight="bold" fill="#34404D">3. Annotation &amp; reporting</text>
   </g>
   <g id="n:refs">
-    <rect x="13.00" y="67.00" width="76.00" height="52.00" rx="3.0" fill="#FFFFFF" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="51.00" y="82.75" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Reference resources</text>
-    <text x="51.00" y="91.75" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">Viral nt/prot DB,</text>
-    <text x="51.00" y="99.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">competitive DB + tax map,</text>
-    <text x="51.00" y="108.15" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">Pfam-A HMM, ICTV VMR</text>
+    <rect x="16.00" y="143.00" width="75.00" height="42.00" rx="3.0" fill="#FFFFFF" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="53.50" y="153.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Reference resources</text>
+    <text x="53.50" y="162.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">Viral nt/prot DB, comp.</text>
+    <text x="53.50" y="170.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">DB + tax map, Pfam-A,</text>
+    <text x="53.50" y="178.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">ICTV VMR workbook</text>
+  </g>
+  <g id="n:assembly">
+    <rect x="16.00" y="191.00" width="75.00" height="28.00" rx="3.0" fill="#FFFFFF" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="53.50" y="198.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Full assembly FASTA</text>
+    <text x="53.50" y="207.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">--query or Stage 0;</text>
+    <text x="53.50" y="215.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">defines audit universe</text>
   </g>
   <g id="n:reads">
-    <rect x="13.00" y="125.00" width="76.00" height="30.00" rx="3.0" fill="#FFFFFF" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="51.00" y="137.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Paired reads (optional)</text>
-    <text x="51.00" y="146.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">Clean R1 / R2 FASTQ</text>
+    <rect x="16.00" y="225.00" width="75.00" height="30.00" rx="3.0" fill="#FFFFFF" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="53.50" y="233.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Paired reads (opt.)</text>
+    <text x="53.50" y="242.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">Clean / non-rRNA</text>
+    <text x="53.50" y="250.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">R1 / R2 FASTQ</text>
   </g>
   <g id="n:existing_results">
-    <rect x="13.00" y="217.00" width="76.00" height="39.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="51.00" y="226.25" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Existing results</text>
-    <text x="51.00" y="235.25" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">--existing-results</text>
-    <text x="51.00" y="243.45" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">Skip discovery &amp; mapping;</text>
-    <text x="51.00" y="251.65" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">preserve source policy</text>
+    <rect x="16.00" y="330.00" width="75.00" height="39.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="53.50" y="339.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Existing results</text>
+    <text x="53.50" y="348.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">--existing-results</text>
+    <text x="53.50" y="356.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">Skip discovery &amp; map;</text>
+    <text x="53.50" y="364.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">preserve source policy</text>
   </g>
   <g id="n:blastn">
-    <rect x="120.00" y="33.00" width="124.00" height="24.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="182.00" y="42.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">BLASTN -&gt; nt</text>
-    <text x="182.00" y="51.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">≥300 nt, E ≤ 1e-10, bits ≥ 200</text>
+    <rect x="120.00" y="143.00" width="124.00" height="24.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="182.00" y="152.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">BLASTN -&gt; nt</text>
+    <text x="182.00" y="161.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">≥300 nt, E ≤ 1e-10, bits ≥ 200</text>
   </g>
   <g id="n:blastx">
-    <rect x="120.00" y="62.00" width="124.00" height="24.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="182.00" y="71.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">DIAMOND BLASTX -&gt; protein</text>
-    <text x="182.00" y="80.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">≥100 aa, E ≤ 1e-5, bits ≥ 80</text>
+    <rect x="120.00" y="172.00" width="124.00" height="24.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="182.00" y="181.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">DIAMOND BLASTX -&gt; protein</text>
+    <text x="182.00" y="190.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">≥100 aa, E ≤ 1e-5, bits ≥ 80</text>
   </g>
   <g id="n:rdrp_hmm">
-    <rect x="120.00" y="91.00" width="124.00" height="38.00" rx="3.0" fill="#0F4D92" stroke="#0B3A70" stroke-width="0.85"/>
-    <text x="182.00" y="103.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#FFFFFF">6-frame ORFs + curated RdRp HMM</text>
-    <text x="182.00" y="112.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">ORFs ≥80 aa; 6 Pfam models (curated_core_v1)</text>
-    <text x="182.00" y="121.05" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">-&gt; RdRP_domain: E ≤ 1e-5, cov ≥ 0.25</text>
+    <rect x="120.00" y="201.00" width="124.00" height="38.00" rx="3.0" fill="#0F4D92" stroke="#0B3A70" stroke-width="0.85"/>
+    <text x="182.00" y="213.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#FFFFFF">6-frame ORFs + curated RdRp HMM</text>
+    <text x="182.00" y="222.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">ORFs ≥80 aa; 6 Pfam models (curated_core_v1)</text>
+    <text x="182.00" y="230.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">-&gt; RdRP_domain: E ≤ 1e-5, cov ≥ 0.25</text>
   </g>
   <g id="n:union">
-    <rect x="120.00" y="154.00" width="124.00" height="33.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="182.00" y="164.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Candidate union</text>
-    <text x="182.00" y="173.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">Any category retains contig;</text>
-    <text x="182.00" y="181.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">all contigs enter audit</text>
+    <rect x="120.00" y="264.00" width="124.00" height="33.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="182.00" y="274.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Candidate union</text>
+    <text x="182.00" y="283.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">Any category retains contig;</text>
+    <text x="182.00" y="291.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">all contigs enter audit</text>
   </g>
   <g id="n:regional_comp">
-    <rect x="284.00" y="33.00" width="98.00" height="66.00" rx="3.0" fill="#0F4D92" stroke="#0B3A70" stroke-width="0.85"/>
-    <text x="333.00" y="47.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#FFFFFF">Regional competition</text>
-    <text x="333.00" y="56.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">Policy: regional_v1</text>
-    <text x="333.00" y="64.75" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">Same-strand overlap ≥0.5,</text>
-    <text x="333.00" y="72.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">margin &gt;0.10 (viral vs cell)</text>
-    <text x="333.00" y="81.15" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">-&gt; viral / cellular / mixed /</text>
-    <text x="333.00" y="89.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">ambiguous / unclassified / no_hit</text>
+    <rect x="284.00" y="143.00" width="98.00" height="66.00" rx="3.0" fill="#0F4D92" stroke="#0B3A70" stroke-width="0.85"/>
+    <text x="333.00" y="157.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#FFFFFF">Regional competition</text>
+    <text x="333.00" y="166.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">Policy: regional_v1</text>
+    <text x="333.00" y="174.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">Same-strand overlap ≥0.5,</text>
+    <text x="333.00" y="182.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">margin &gt;0.10 (viral vs cell)</text>
+    <text x="333.00" y="190.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">-&gt; viral / cellular / mixed /</text>
+    <text x="333.00" y="198.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">ambiguous / unclassified / no_hit</text>
   </g>
   <g id="n:read_mapping">
-    <rect x="284.00" y="120.00" width="98.00" height="48.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.2"/>
-    <text x="333.00" y="133.75" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Read mapping (optional)</text>
-    <text x="333.00" y="142.75" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">BWA-MEM to full assembly</text>
-    <text x="333.00" y="150.95" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">samtools depth -s (-Q 0 / -Q 20)</text>
-    <text x="333.00" y="159.15" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">MAPQ≥20 breadth ≥1x, mean depth</text>
+    <rect x="284.00" y="226.00" width="98.00" height="54.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.1"/>
+    <text x="333.00" y="238.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Read mapping (optional)</text>
+    <text x="333.00" y="247.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">BWA-MEM to full assembly</text>
+    <text x="333.00" y="255.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">samtools depth -s (-Q 0 / -Q 20)</text>
+    <text x="333.00" y="263.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">MAPQ≥20 breadth/depth +</text>
+    <text x="333.00" y="271.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">multimap_collapse flag</text>
   </g>
   <g id="n:annotation">
-    <rect x="413.00" y="33.00" width="95.74" height="31.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="460.87" y="42.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Ref. + ICTV VMR annotation</text>
-    <text x="460.87" y="51.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">nt/prot concordance; genome</text>
-    <text x="460.87" y="59.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">comp., Baltimore, host_source</text>
+    <rect x="413.00" y="143.00" width="95.74" height="31.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="460.87" y="152.49" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Ref. + ICTV VMR annotation</text>
+    <text x="460.87" y="161.29" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">nt/prot concordance; family,</text>
+    <text x="460.87" y="169.29" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">genus, genome, host_source</text>
   </g>
   <g id="n:grades">
-    <rect x="413.00" y="72.00" width="95.74" height="31.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="460.87" y="81.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">A–D evidence grades</text>
-    <text x="460.87" y="90.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">D overrides; A requires nt +</text>
-    <text x="460.87" y="98.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">viral + MAPQ≥20 thresholds</text>
+    <rect x="413.00" y="182.00" width="95.74" height="31.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="460.87" y="191.49" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">A–D evidence grades</text>
+    <text x="460.87" y="200.29" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">D overrides; A requires nt +</text>
+    <text x="460.87" y="208.29" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">viral + MAPQ≥20 thresholds</text>
   </g>
   <g id="n:priority">
-    <rect x="413.00" y="111.00" width="95.74" height="32.00" rx="3.0" fill="#0F4D92" stroke="#0B3A70" stroke-width="0.85"/>
-    <text x="460.87" y="120.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#FFFFFF">Discovery priority</text>
-    <text x="460.87" y="129.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">review_conflict / novelty_review_high</text>
-    <text x="460.87" y="138.05" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#DCE8F5">/ pending_mapping / homology_review</text>
+    <rect x="413.00" y="221.00" width="95.74" height="32.00" rx="3.0" fill="#0F4D92" stroke="#0B3A70" stroke-width="0.85"/>
+    <text x="460.87" y="230.99" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#FFFFFF">Discovery priority</text>
+    <text x="460.87" y="239.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">review_conflict / novelty_review_high</text>
+    <text x="460.87" y="247.79" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#DCE8F5">/ pending_mapping / homology_review</text>
   </g>
   <g id="n:plots_validation">
-    <rect x="413.00" y="155.00" width="95.74" height="33.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
-    <text x="460.87" y="165.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Plots + validation</text>
-    <text x="460.87" y="174.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">nt / protein / coverage plots, summary,</text>
-    <text x="460.87" y="182.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">composition, index.html, validation.json</text>
+    <rect x="413.00" y="265.00" width="95.74" height="33.00" rx="3.0" fill="#F1F3F6" stroke="#7A8694" stroke-width="0.75"/>
+    <text x="460.87" y="275.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Reports, plots + validation</text>
+    <text x="460.87" y="284.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">priority &amp; annotated TSVs, nt/prot/</text>
+    <text x="460.87" y="292.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">coverage plots, index, validation.json</text>
   </g>
   <g id="n:assembly_diag">
-    <rect x="284.00" y="217.00" width="98.00" height="39.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.2"/>
-    <text x="333.00" y="230.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Assembly diagnostics</text>
-    <text x="333.00" y="239.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">validate_candidates.py assembly</text>
-    <text x="333.00" y="247.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">BAM depth -s, ≥5x, zero-run, soft-clip</text>
+    <rect x="284.00" y="330.00" width="98.00" height="39.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.1"/>
+    <text x="333.00" y="343.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Assembly diagnostics</text>
+    <text x="333.00" y="352.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">validate_candidates.py assembly</text>
+    <text x="333.00" y="360.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">BAM depth -s, ≥5x, zero-run, soft-clip</text>
   </g>
   <g id="n:gene_tree">
-    <rect x="413.00" y="217.00" width="95.74" height="39.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.2"/>
-    <text x="460.87" y="230.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.10" font-weight="bold" fill="#1D242B">Gene tree (per marker)</text>
-    <text x="460.87" y="239.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">validate_candidates.py phylogeny</text>
-    <text x="460.87" y="247.55" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.10" fill="#4A5562">Curated homologs + MAFFT + IQ-TREE</text>
+    <rect x="413.00" y="330.00" width="95.74" height="39.00" rx="3.0" fill="#FFFFFF" stroke="#5A6673" stroke-width="0.80" stroke-dasharray="3.2 2.1"/>
+    <text x="460.87" y="343.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.00" font-weight="bold" fill="#1D242B">Gene tree (per marker)</text>
+    <text x="460.87" y="352.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">validate_candidates.py phylogeny</text>
+    <text x="460.87" y="360.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">Curated homologs + MAFFT + IQ-TREE</text>
   </g>
-  <g id="e:inputs-bus">
-    <path d="M 89 47 L 105 47 L 105 110 M 89 90 L 105 90" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+  <g id="e:s0-unnorm-reads">
+    <path d="M 156.50 72.00 L 156.50 92.00 L 3.50 92.00 L 3.50 240.00 L 12.55 240.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="15.50,240.00 11.40,241.80 11.40,238.20" fill="#5A6673"/>
+    <text x="80.00" y="88.60" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">un-normalized reads (bypass BBNorm)</text>
   </g>
-  <g id="e:to-blastn">
-    <path d="M 105 45 L 118 45" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
-  </g>
-  <g id="e:to-blastx">
-    <path d="M 105 74 L 118 74" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
-  </g>
-  <g id="e:to-hmm">
-    <path d="M 105 110 L 118 110" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
+  <g id="e:s0-to-assembly">
+    <path d="M 470.00 72.00 L 470.00 106.00 L 8.00 106.00 L 8.00 205.00 L 12.55 205.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="15.50,205.00 11.40,206.80 11.40,203.20" fill="#5A6673"/>
+    <text x="315.00" y="102.60" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">merged_representatives.fasta (integrated assembly)</text>
   </g>
   <g id="e:refs-top-rail">
-    <path d="M 13 90 L 4 90 L 4 10.5 L 501 10.5" fill="none" stroke="#6C7885" stroke-width="0.72" stroke-linejoin="round"/>
-    <text x="258.00" y="7.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.1" fill="#4A5562">competitive DB + tax map (Stage 2)  |  ICTV VMR + reference FASTAs (Stage 3)</text>
+    <path d="M 82.00 143.00 L 82.00 120.00 L 501.00 120.00" fill="none" stroke="#6C7885" stroke-width="0.72" stroke-linejoin="round"/>
+    <text x="290.00" y="116.60" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">competitive DB + tax map (Stage 2)  |  ICTV VMR + reference FASTAs (Stage 3)</text>
   </g>
   <g id="e:rail-to-comp">
-    <path d="M 372 10.5 L 372 31" fill="none" stroke="#6C7885" stroke-width="0.72" marker-end="url(#arrow-rail)" stroke-linejoin="round"/>
+    <path d="M 372.00 120.00 L 372.00 139.76" fill="none" stroke="#6C7885" stroke-width="0.72" stroke-linejoin="round"/>
+    <polygon points="372.00,142.50 370.40,138.70 373.60,138.70" fill="#6C7885"/>
   </g>
   <g id="e:rail-to-annot">
-    <path d="M 501 10.5 L 501 31" fill="none" stroke="#6C7885" stroke-width="0.72" marker-end="url(#arrow-rail)" stroke-linejoin="round"/>
+    <path d="M 501.00 120.00 L 501.00 139.76" fill="none" stroke="#6C7885" stroke-width="0.72" stroke-linejoin="round"/>
+    <polygon points="501.00,142.50 499.40,138.70 502.60,138.70" fill="#6C7885"/>
+  </g>
+  <g id="e:inputs-bus">
+    <path d="M 91.00 164.00 L 105.00 164.00 M 91.00 205.00 L 105.00 205.00 M 105.00 155.00 L 105.00 220.00" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+  </g>
+  <g id="e:to-blastn">
+    <path d="M 105.00 155.00 L 116.19 155.00" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="119.50,155.00 114.90,157.00 114.90,153.00" fill="#1F2730"/>
+  </g>
+  <g id="e:to-blastx">
+    <path d="M 105.00 184.00 L 116.19 184.00" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="119.50,184.00 114.90,186.00 114.90,182.00" fill="#1F2730"/>
+  </g>
+  <g id="e:to-hmm">
+    <path d="M 105.00 220.00 L 116.19 220.00" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="119.50,220.00 114.90,222.00 114.90,218.00" fill="#1F2730"/>
   </g>
   <g id="e:arms-collect">
-    <path d="M 244 45 L 250 45 L 250 140 L 182 140 M 244 74 L 250 74 M 244 110 L 250 110" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <path d="M 244.00 155.00 L 250.00 155.00 L 250.00 250.00 L 182.00 250.00 M 244.00 184.00 L 250.00 184.00 M 244.00 220.00 L 250.00 220.00" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
   </g>
   <g id="e:arms-to-union">
-    <path d="M 182 140 L 182 152" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
+    <path d="M 182.00 250.00 L 182.00 260.19" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="182.00,263.50 180.00,258.90 184.00,258.90" fill="#1F2730"/>
   </g>
   <g id="e:union-to-comp">
-    <path d="M 244 170 L 268 170 L 268 66 L 282 66" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
+    <path d="M 244.00 280.00 L 268.00 280.00 L 268.00 176.00 L 280.19 176.00" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="283.50,176.00 278.90,178.00 278.90,174.00" fill="#1F2730"/>
   </g>
   <g id="e:union-to-map">
-    <path d="M 268 136 L 282 136" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" marker-end="url(#arrow-dash)" stroke-linejoin="round"/>
+    <path d="M 268.00 244.00 L 280.55 244.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="283.50,244.00 279.40,245.80 279.40,242.20" fill="#5A6673"/>
   </g>
   <g id="e:reads-to-map">
-    <path d="M 51 155 L 51 207 L 273 207 L 273 150 L 282 150" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" marker-end="url(#arrow-dash)" stroke-linejoin="round"/>
-    <text x="165.00" y="203.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.1" fill="#4A5562">if paired reads supplied</text>
+    <path d="M 53.50 255.00 L 53.50 319.00 L 273.00 319.00 L 273.00 258.00 L 280.55 258.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="283.50,258.00 279.40,259.80 279.40,256.20" fill="#5A6673"/>
+    <text x="168.00" y="315.40" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">if paired reads supplied (or Stage 0 un-normalized reads)</text>
   </g>
   <g id="e:comp-to-annot">
-    <path d="M 382 66 L 395 66 L 395 48 L 411 48" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
+    <path d="M 382.00 176.00 L 395.00 176.00 L 395.00 158.00 L 409.19 158.00" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="412.50,158.00 407.90,160.00 407.90,156.00" fill="#1F2730"/>
   </g>
   <g id="e:map-to-grades-prio">
-    <path d="M 382 136 L 394 136 L 394 93 L 411 93 M 394 127 L 411 127" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" marker-end="url(#arrow-dash)" stroke-linejoin="round"/>
+    <path d="M 382.00 244.00 L 394.00 244.00 L 394.00 203.00 L 409.55 203.00 M 394.00 237.00 L 409.55 237.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="412.50,203.00 408.40,204.80 408.40,201.20" fill="#5A6673"/>
+    <polygon points="412.50,237.00 408.40,238.80 408.40,235.20" fill="#5A6673"/>
   </g>
   <g id="e:annot-to-grades">
-    <path d="M 461 64 L 461 70" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
+    <path d="M 461.00 174.00 L 461.00 178.19" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="461.00,181.50 459.00,176.90 463.00,176.90" fill="#1F2730"/>
   </g>
   <g id="e:grades-to-prio">
-    <path d="M 461 103 L 461 109" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
+    <path d="M 461.00 213.00 L 461.00 217.19" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="461.00,220.50 459.00,215.90 463.00,215.90" fill="#1F2730"/>
   </g>
   <g id="e:prio-to-plots">
-    <path d="M 461 143 L 461 153" fill="none" stroke="#1F2730" stroke-width="1.10" marker-end="url(#arrow-main)" stroke-linejoin="round"/>
+    <path d="M 461.00 253.00 L 461.00 261.19" fill="none" stroke="#1F2730" stroke-width="1.10" stroke-linejoin="round"/>
+    <polygon points="461.00,264.50 459.00,259.90 463.00,259.90" fill="#1F2730"/>
   </g>
   <g id="e:existing-bypass">
-    <path d="M 89 236 L 104 236 L 104 267 L 402 267 L 402 56 L 411 56" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" marker-end="url(#arrow-dash)" stroke-linejoin="round"/>
-    <text x="244.00" y="263.40" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.1" fill="#4A5562">bypass discovery (completed results -&gt; Stage 3)</text>
+    <path d="M 91.00 349.50 L 104.00 349.50 L 104.00 381.00 L 402.00 381.00 L 402.00 166.00 L 409.55 166.00" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="412.50,166.00 408.40,167.80 408.40,164.20" fill="#5A6673"/>
+    <text x="244.00" y="377.40" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">bypass discovery (completed results -&gt; Stage 3)</text>
   </g>
   <g id="e:map-to-diag">
-    <path d="M 333 168 L 333 215" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" marker-end="url(#arrow-dash)" stroke-linejoin="round"/>
-    <text x="337.00" y="187.00" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="5.1" fill="#4A5562">mapping.bam</text>
+    <path d="M 333.00 280.00 L 333.00 326.55" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="333.00,329.50 331.20,325.40 334.80,325.40" fill="#5A6673"/>
+    <text x="337.00" y="300.00" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">mapping.bam</text>
   </g>
   <g id="e:report-to-tree">
-    <path d="M 461 188 L 461 215" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" marker-end="url(#arrow-dash)" stroke-linejoin="round"/>
-    <text x="465.00" y="205.00" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="5.1" fill="#4A5562">curated candidates</text>
+    <path d="M 461.00 298.00 L 461.00 326.55" fill="none" stroke="#5A6673" stroke-width="0.85" stroke-dasharray="3.2 2.1" stroke-linejoin="round"/>
+    <polygon points="461.00,329.50 459.20,325.40 462.80,325.40" fill="#5A6673"/>
+    <text x="465.00" y="316.00" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">curated candidates</text>
   </g>
   <g id="s:step1">
-    <circle cx="105.00" cy="33.00" r="4.4" fill="#0F4D92"/>
-    <text x="105.00" y="34.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">1</text>
+    <circle cx="105.00" cy="143.00" r="4.4" fill="#0F4D92"/>
+    <text x="105.00" y="144.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">1</text>
   </g>
   <g id="s:step2">
-    <circle cx="171.00" cy="147.00" r="4.4" fill="#0F4D92"/>
-    <text x="171.00" y="148.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">2</text>
+    <circle cx="171.00" cy="257.00" r="4.4" fill="#0F4D92"/>
+    <text x="171.00" y="258.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">2</text>
   </g>
   <g id="s:step3">
-    <circle cx="268.00" cy="54.00" r="4.4" fill="#0F4D92"/>
-    <text x="268.00" y="55.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">3</text>
+    <circle cx="268.00" cy="164.00" r="4.4" fill="#0F4D92"/>
+    <text x="268.00" y="165.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">3</text>
   </g>
   <g id="s:step4">
-    <circle cx="395.00" cy="36.00" r="4.4" fill="#0F4D92"/>
-    <text x="395.00" y="37.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">4</text>
+    <circle cx="395.00" cy="146.00" r="4.4" fill="#0F4D92"/>
+    <text x="395.00" y="147.85" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">4</text>
   </g>
   <g id="s:step5">
-    <circle cx="450.00" cy="148.50" r="4.4" fill="#0F4D92"/>
-    <text x="450.00" y="150.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">5</text>
+    <circle cx="450.00" cy="258.50" r="4.4" fill="#0F4D92"/>
+    <text x="450.00" y="260.35" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.5" font-weight="bold" fill="#FFFFFF">5</text>
   </g>
-  <text id="k:footer" x="9.00" y="280.00" font-family="Helvetica, Arial, sans-serif" font-size="5.1" fill="#4A5562">Solid edges: mandatory workflow steps (1–5). Dashed boxes/edges: optional modules or --existing-results bypass. Deep navy: new policy components (curated_core_v1, regional_v1, discovery_priority).</text>
+  <text id="k:footer" x="12.00" y="395.50" font-family="Helvetica, Arial, sans-serif" font-size="5.05" fill="#4A5562">Solid edges: mandatory workflow steps (1–5). Dashed boxes/edges: optional modules (Stage 0 assembly, mapping, follow-ups) or --existing-results bypass. Deep navy: new policy components.</text>
 </svg>
